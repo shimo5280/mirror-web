@@ -1,0 +1,13 @@
+flask
+gunicorn
+openai
+replicate
+python-dotenv
+requests
+pydantic<2
+cloudinary
+flask-sqlalchemy
+flask-login
+flask-migrate
+flask-wtf
+psycopg[binary]

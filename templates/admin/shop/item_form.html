@@ -1,0 +1,102 @@
+{% extends "admin/shop/base.html" %}
+{% set nav = 'edit' if item else 'new' %}
+{% block title %}{% if item %}商品の編集{% else %}商品の登録{% endif %}{% endblock %}
+
+{% block head %}
+  <style>
+    .formCard { max-width: 640px; }
+    .imageBox { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+    .preview { width: 120px; height: 120px; object-fit: contain; background: #f3ecf1; border-radius: 10px; }
+    .counter { font-size: 11px; color: #999; text-align: right; }
+  </style>
+{% endblock %}
+
+{% block content %}
+  {# 入力に失敗して戻ったときは、直前の入力を残す。編集の最初の表示は、いまの商品の値を出す。 #}
+  {% set posted = form|length > 0 %}
+  {% set v_name = form.get('name', '') if posted else (item.name if item else '') %}
+  {% set v_cat = (form.get('category_id', '')|int(0)) if posted else (item.category_id if item else 0) %}
+  {% set v_kind = form.get('kind', 'normal') if posted else (item.kind if item else 'normal') %}
+  {% set v_desc = form.get('description', '') if posted else ((item.description or '') if item else '') %}
+  {% set v_price = form.get('price', '0') if posted else (item.price if item else 0) %}
+  {% set v_pub = (form.get('is_published') == 'on') if posted else (item.is_published if item else false) %}
+  {% set v_order = form.get('sort_order', '') if posted else (item.sort_order if item else '') %}
+
+  <h2 style="margin-top:0">{% if item %}商品の編集{% else %}商品の登録{% endif %}</h2>
+
+  <form class="card formCard" method="post" enctype="multipart/form-data"
+        action="{% if item %}{{ url_for('shop_admin.item_edit', item_id=item.id) }}{% else %}{{ url_for('shop_admin.item_new') }}{% endif %}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <label class="field" for="image">商品画像{% if not item %}<span class="req">必須</span>{% else %}<span class="opt">変えるときだけ選ぶ</span>{% endif %}</label>
+    <div class="imageBox">
+      {% if item %}<img class="preview" id="currentImage" src="{{ item.image_url }}" alt="いまの画像">{% endif %}
+      <img class="preview" id="newPreview" alt="選んだ画像" hidden>
+      <input id="image" type="file" name="image" accept="image/png,image/jpeg,image/webp,image/gif" {% if not item %}required{% endif %}>
+    </div>
+    <p class="hint">png / jpg / webp / gif、10MBまで。服だけを切り抜いた透明の背景の画像がおすすめです。</p>
+
+    <label class="field" for="name">商品名<span class="req">必須</span></label>
+    <input id="name" type="text" name="name" maxlength="60" value="{{ v_name }}" required>
+
+    <label class="field" for="category_id">系統（カテゴリ）<span class="req">必須</span></label>
+    <select id="category_id" name="category_id" required>
+      <option value="">選んでください</option>
+      {% for c in categories %}
+        <option value="{{ c.id }}" {% if c.id == v_cat %}selected{% endif %}>{{ c.name }}</option>
+      {% endfor %}
+    </select>
+
+    <label class="field">種類</label>
+    <div class="radios">
+      {% for key, label in kind_labels.items() %}
+        <label><input type="radio" name="kind" value="{{ key }}" {% if v_kind == key %}checked{% endif %}> {{ label }}</label>
+      {% endfor %}
+    </div>
+    <p class="hint">ショップ画面の右上のタグに表示されます（各系統：普通の服2着＋コスプレ風1着の予定）。</p>
+
+    <label class="field" for="description">商品説明<span class="opt">任意・80文字まで</span></label>
+    <input id="description" type="text" name="description" maxlength="80" value="{{ v_desc }}">
+    <p class="hint">ショップ画面では、商品名の下の1行に表示されます（例：フリーサイズ • ペールローズ / アイボリー）。</p>
+
+    <div class="row">
+      <div>
+        <label class="field" for="price">価格（円）</label>
+        <input id="price" type="number" name="price" min="0" max="1000000" step="1" value="{{ v_price }}">
+        <p class="hint">無料の商品は 0 円。</p>
+      </div>
+      <div>
+        <label class="field" for="sort_order">表示順<span class="opt">任意</span></label>
+        <input id="sort_order" type="number" name="sort_order" min="0" max="9999" step="1" value="{{ v_order }}">
+        <p class="hint">同じ系統の中で、小さい順に並びます。空なら最後に追加。</p>
+      </div>
+    </div>
+
+    <label class="field">
+      <input type="checkbox" name="is_published" {% if v_pub %}checked{% endif %}> ショップ画面に公開する
+    </label>
+    <p class="hint">チェックを外すと「非公開」で保存され、ショップ画面には出ません。</p>
+
+    <div class="actions">
+      <button class="btn" type="submit">{% if item %}保存する{% else %}登録する{% endif %}</button>
+      <a class="btn sub" href="{{ url_for('shop_admin.index') }}">キャンセル</a>
+    </div>
+  </form>
+
+  <script>
+    // 選んだ画像を、その場で確認できるようにする（保存はまだしない）
+    (function () {
+      var input = document.getElementById("image");
+      var preview = document.getElementById("newPreview");
+      input.addEventListener("change", function () {
+        var file = input.files && input.files[0];
+        if (file && file.type.indexOf("image/") === 0) {
+          preview.src = URL.createObjectURL(file);
+          preview.hidden = false;
+        } else {
+          preview.hidden = true;
+        }
+      });
+    })();
+  </script>
+{% endblock %}

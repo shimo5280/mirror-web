@@ -1,0 +1,96 @@
+/* ルナの案内：チュートリアル動画（PC用・スマホ用の案内所で共通）
+   一覧のボタンは、案内のほかの項目と同じ色・形。動画は案内の上に重ねて、画面の真ん中に出す */
+
+.lunaVideoList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 14px 12px 14px;
+}
+
+.lunaVideoBtn {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 2px solid rgba(127, 214, 255, .7);
+  background: rgba(15, 60, 110, .55);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.lunaVideoBtn:hover,
+.lunaVideoBtn:focus-visible {
+  border-color: #7fd6ff;
+  background: rgba(15, 60, 110, .8);
+}
+
+#lunaVideo {
+  /* スマホ用の画面には「部品をすべて背景より上に並べる（position: relative）」決まりがあるので、
+     スマホ用の案内と同じく !important で、必ず画面いっぱい・一番上に出す */
+  position: fixed !important;
+  inset: 0;
+  z-index: 1200 !important;    /* 案内（PC 1100・スマホ 50）より上 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(2, 8, 22, .85);
+  color: #ffffff;
+  font-family: Arial, "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0;
+}
+#lunaVideo[hidden] { display: none; }
+
+.lunaVideoSheet {
+  width: min(480px, 94vw);
+  max-height: 96vh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 20px;
+  border: 2px solid rgba(255, 255, 255, .8);
+  background: rgba(5, 20, 45, .95);
+  box-sizing: border-box;
+}
+
+.lunaVideoHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.lunaVideoHead h2 {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: .04em;
+}
+
+#lunaVideoCloseBtn {
+  flex: none;
+  min-height: 40px;
+  min-width: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, .8);
+  background: transparent;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* 縦長の動画：画面の高さに収める（横幅は箱いっぱいまで） */
+#lunaVideoPlayer {
+  display: block;
+  width: 100%;
+  max-height: calc(96vh - 90px);
+  border-radius: 12px;
+  background: #000000;
+  object-fit: contain;
+}

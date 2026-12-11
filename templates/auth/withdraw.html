@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>退会 - Mirror</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='auth/auth.css') }}">
+</head>
+<body class="authBody">
+  <div class="authCard">
+    <p class="authTitle">退会</p>
+
+    {% with messages = get_flashed_messages() %}
+      {% for m in messages %}<div class="authFlash">{{ m }}</div>{% endfor %}
+    {% endwith %}
+
+    <p class="onboardingMessage">退会すると、ログインできなくなります。次の内容をご確認ください。</p>
+    <ul class="onboardingMessage" style="text-align:left; padding-left:1.2em; margin:0 0 14px;">
+      <li>退会から{{ grace_days }}日のあいだは、同じメールアドレスとパスワードでログインすると、復活できます。</li>
+      <li>{{ grace_days }}日をすぎると、アカウント（メールアドレス・パスワード）が完全に削除され、元に戻せません。</li>
+      <li>画像・クローゼットは、あなたの端末に保存されています。退会の完了画面で、この端末の画像をすぐ削除することもできます。</li>
+      <li>過去にお送りいただいたお問い合わせ・アンケートは、あなたとの結びつきを外した状態で残ります。</li>
+    </ul>
+
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="authField">
+        <label for="password">パスワード（確認のため）</label>
+        <input type="password" id="password" name="password" required autocomplete="current-password">
+      </div>
+      <label style="display:flex; gap:8px; align-items:flex-start; font-size:13px; margin:0 0 14px; cursor:pointer;">
+        <input type="checkbox" name="confirm" required style="margin-top:3px;">
+        <span>上の内容を確認し、退会します。</span>
+      </label>
+      <button type="submit" class="authSubmit">退会する</button>
+    </form>
+    <div class="authSwitch"><a href="{{ url_for('smartphone') }}">やめて、もどる</a></div>
+  </div>
+</body>
+</html>

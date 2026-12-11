@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>プライバシーポリシー - Mirror</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='auth/auth.css') }}">
+</head>
+<body class="authBody legalBody">
+  <div class="authCard legalCard">
+    <p class="authTitle">プライバシーポリシー</p>
+
+    <div class="legalBody-inner">
+      {% include "auth/_privacy_text.html" %}
+    </div>
+
+    <a class="legalClose" href="javascript:window.close();">閉じる</a>
+  </div>
+</body>
+</html>

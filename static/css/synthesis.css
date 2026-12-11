@@ -1,0 +1,828 @@
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #f3d5e4;
+  font-family: "Zen Kaku Gothic New", sans-serif;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 20px;
+}
+
+.container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.app {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  height: 100%;
+  max-height: 780px;
+  aspect-ratio: 390 / 820;
+  background: linear-gradient(160deg, rgba(255,255,255,.95), rgba(255,240,248,.9));
+  border-radius: 40px;
+  box-shadow: 0 30px 70px rgba(200,120,160,.25), inset 0 0 40px rgba(255,255,255,.8);
+  padding: 28px 22px 22px;
+  border: 3px solid rgba(238, 133, 173, 0.95);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#homeBtn {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  z-index: 1000;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid rgba(233, 154, 189, 0.7);
+  background: rgba(255, 255, 255, 0.9);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.chatArea {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* 新規追加：ルナのキャラクターと吹き出し */
+.selectLunaRow {
+  position: relative;
+  top: -158px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 0 12px;
+}
+
+.selectLunaImg {
+  width: 130px;
+  height: auto;
+  flex-shrink: 0;
+}
+
+.selectLunaSpeech {
+  position: relative;
+  margin-top: 58px;
+  margin-left: -8px;
+  padding: 12px 14px;
+  border: 2px solid #d94f7d;
+  border-radius: 14px;
+  background: #fff;
+  color: #d94f7d;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.6;
+  text-align: left;
+}
+
+.selectLunaSpeech::before {
+  content: "";
+  position: absolute;
+  left: -10px;
+  top: 20px;
+  width: 0;
+  height: 0;
+  border-top: 8px solid transparent;
+  border-bottom: 8px solid transparent;
+  border-right: 10px solid #d94f7d;
+}
+.selectLunaSpeech::after {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: 22px;
+  width: 0;
+  height: 0;
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+  border-right: 9px solid #fff;
+}
+
+
+/* ===== 合成方法の選択 ===== */
+#selectArea {
+  position: absolute;
+  top: 188px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+#selectArea p {
+  color: #8c5b70;
+  font-size: 16px;
+  font-weight: 700;
+  margin: 24px;
+}
+
+#choiceArea {
+  display: flex;
+  gap: 14px;
+}
+
+#choiceArea button {
+  border-radius: 20px;
+  padding: 12px 24px;
+  border: 1px solid rgba(233, 154, 189, 0.35);
+  background: #fff;
+  color: #a85d7e;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ===== ノーマル合成：人物選択のみ ===== */
+#synthesisArea {
+  display: none;
+  justify-content: center;
+}
+#synthesisArea.active { display: flex; }
+
+/* ===============================
+   Canvas表示
+=============================== */
+#canvasPage {
+  width: min(430px, 100%);
+  margin: 0 auto;
+  padding: 12px;
+  box-sizing: border-box;
+}
+
+.canvasWrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border: 2px solid #333;
+  border-radius: 10px;
+  overflow: visible;
+  background: rgba(247, 217, 228, 0.041);
+}
+
+.canvasWrap.directManipulationEnabled {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.canvasWrap.directManipulationEnabled.dragging {
+  cursor: grabbing;
+}
+
+#dressCanvas1 {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+/* 服1・服2：人物(z-index:1)より上に重ねる */
+#dressCanvas2 {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none; /* 消しゴムモード中(.eraseActive)だけ有効にする */
+}
+#dressCanvas3 {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  pointer-events: none; /* 消しゴムモード中(.eraseActive)だけ有効にする */
+}
+
+
+#profilePhoto-row {
+  position: absolute;
+  top: 328px;
+  left: 106px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 128px;
+  height: 88px;
+  padding: 12px 16px;
+  border: 1px solid rgba(233, 154, 189, 0.45);
+  border-radius: 16px;
+  background: #fff6fb;
+}
+
+.photoBtnLabel {
+  color: #a85d7e;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+#profilePhoto-row button {
+  width: 36px;
+  height: 36px;
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #f2bfd5;
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+}
+
+#profilePhoto-row button img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+/* ============================================================
+   対象切替（人物/服1/服2）
+   ------------------------------------------------------------
+   ・今回はまだ画面に表示しない（display:none）。
+     切替機能自体の実装・表示は次のステップで行う。
+   ・各ボタンは、対応するcanvasの画像をサムネイル（背景画像）として
+     JS側からbackground-imageで表示する想定。
+   ・操作対象になっている間（.active）は、そのサムネイルを
+     一時的に消す（枠だけ残る）。
+============================================================ */
+#profileMoveBtn,
+#outfitMoveBtn1,
+#outfitMoveBtn2 {
+  width: 48px;
+  height: 68px;
+  border-radius: 10px;
+  border: 2px solid rgba(233, 154, 189, 0.7);
+  background-color: rgba(255, 255, 255, 0.85);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  cursor: pointer;
+  display: none;
+  z-index: 500;
+}
+#profileMoveBtn {
+  position: absolute;
+  top: 362px;
+  left: 66px;
+}
+
+#outfitMoveBtn1 {
+  position: absolute;
+   top: 362px;
+   left: 142px;
+}
+
+#outfitMoveBtn2 {
+position: absolute;
+   top: 362px;
+   left :218px;
+}
+
+#profileMoveBtn.active,
+#outfitMoveBtn1.active,
+#outfitMoveBtn2.active {
+  background:rgba(236, 126, 162, 0.562)
+}
+
+/* 服の枚数選択（人物確定後に出す） */
+#outfitCountChoice {
+  position: relative;
+  top: 338px;
+  left: 106px;
+  z-index: 10;
+  width: 128px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1px solid rgba(233, 154, 189, 0.45);
+  border-radius: 16px;
+  background: #fff6fb;
+}
+.outfitCountQuestion {
+  margin: 0;
+  color: #a85d7e;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+.outfitCountButtons {
+  display: flex;
+  gap: 8px;
+}
+.outfitCountButtons button {
+  padding: 6px 12px;
+  border-radius: 14px;
+  border: 2px solid rgba(233, 154, 189, 0.7);
+  background: #fff;
+  color: #a85d7e;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* 服の選択行（枚数選択後に出す） */
+#outfitPhoto-row {
+  position: relative;
+  top: 328px;
+  left: 106px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 132px;
+  padding: 12px 16px;
+  border: 1px solid rgba(233, 154, 189, 0.45);
+  border-radius: 16px;
+  background: #fff6fb;
+}
+.outfitBtnLabel {
+  color: #a85d7e;
+  font-size: 13px;
+  font-weight: 700;
+}
+#outfitPhoto-row button {
+  width: 36px;
+  height: 36px;
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #f2bfd5;
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+}
+#outfitPhoto-row button img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+/* 合成モード中の案内・RESETしたときのメッセージ */
+#synthesisModeText {
+  display: none;
+  position: absolute;
+  top: 8px;
+  left: 118px;
+  text-align: center;
+  font-weight: bold;
+  color: #d94f7d;
+  border: 1px solid #d94f7d;
+  border-radius: 6px;
+}
+@keyframes patapata {
+  0% { transform: rotateX(0deg); }
+  100% { transform: rotateX(180deg); }
+}
+#synthesisModeText.patapata {
+  display: flex;
+  animation: patapata 0.8s 2s infinite alternate;
+  animation-fill-mode: backwards;
+}
+#resetMessage {
+  position: absolute;
+  top: 224px;
+  left: 114px;
+  color: rgb(51, 51, 238);
+  background: #d4e7f0;
+  border: 2px solid rgba(196, 196, 238, 0.404);
+  font-size: 16px;
+  font-weight: 600;
+  border-radius: 10px;
+  display: none;
+  z-index: 800;
+}
+
+/* なじませ消しゴム */
+#eraseModeBtn {
+  position: absolute;
+  top: 268px;
+  left: 208px;
+  z-index: 10;
+  padding: 6px 14px;
+  border-radius: 20px;
+  border: 2px solid rgba(233, 154, 189, 0.7);
+  background: #fff;
+  color: #a85d7e;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: block;
+}
+#eraseModeBtn.active {
+  background: #d94f7d;
+  color: #fff;
+}
+
+/* 消しゴムモード中、操作対象の服canvasだけ指でなぞれるようにする */
+#dressCanvas2.eraseActive,
+#dressCanvas3.eraseActive {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+/* 新規追加：消しゴムの大きさ・強さ調整スライダー */
+#eraseControls {
+  position: absolute;
+  top: 308px;
+  left: 204px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.eraseControlRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #a85d7e;
+  font-weight: 700;
+}
+.eraseControlRow input[type="range"] {
+  width: 90px;
+}
+
+/* 新規追加：消しゴムモード中に指/マウスへ追従する円カーソル
+   （実際に消える範囲と同じ大きさになるよう、JS側で直径を設定する） */
+#eraseBrushCursor {
+  position: absolute;
+  border: 2px solid rgba(217, 79, 125, 0.9);
+  background: rgba(217, 79, 125, 0.12);
+  border-radius: 50%;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  z-index: 400;
+}
+
+/* 新規追加：2回目のOKで表示する、ピンクの鍵括弧枠 */
+#synehsis-frame {
+  position: absolute;
+  inset: 12%;
+  pointer-events: none;
+  z-index: 50;
+}
+.frameCorner {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  box-sizing: border-box;
+  border-color: #e784a8;
+  border-style: solid;
+}
+.frameCorner.topLeft { top: 0; left: 0; border-width: 5px 0 0 5px; border-top-left-radius: 14px; }
+.frameCorner.topRight { top: 0; right: 0; border-width: 5px 5px 0 0; border-top-right-radius: 14px; }
+.frameCorner.bottomLeft { bottom: 0; left: 0; border-width: 0 0 5px 5px; border-bottom-left-radius: 14px; }
+.frameCorner.bottomRight { bottom: 0; right: 0; border-width: 0 5px 5px 0; border-bottom-right-radius: 14px; }
+.frameHintText {
+  position: absolute;
+  left: 50%;
+  bottom: -26px;
+  transform: translateX(-50%);
+
+  margin: 0;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 700;
+  color: #d94f7d;
+  background: rgba(255, 255, 255, 0.85);
+  padding: 3px 10px;
+  border-radius: 10px;
+}
+
+/* MOVE（移動幅切り替え） */
+.move-step-area {
+  position: absolute;
+  top: 448px;
+  left: 48px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+.move-title {
+  margin: 0;
+  font-weight: 800;
+  font-size: 16px;
+  color: #6b4b5a;
+}
+.move-step-buttons {
+  display: flex;
+  gap: 8px;
+}
+#moveSmallBtn {
+  background: rgba(224, 89, 89, 0.219);
+  border: 2px solid rgba(233, 92, 92, 0.671);
+  border-radius: 10px;
+  padding: 6px 10px;
+}
+#moveMediumBtn {
+  background: rgba(224, 215, 89, 0.219);
+  border: 2px solid rgba(233, 219, 92, 0.671);
+  border-radius: 10px;
+  padding: 6px 10px;
+}
+#moveBigBtn {
+  background: rgba(89, 224, 129, 0.219);
+  border: 2px solid rgba(92, 233, 127, 0.671);
+  border-radius: 10px;
+  padding: 6px 10px;
+}
+#moveSmallBtn.active { background-color: #d94b4b; color: #fff; }
+#moveMediumBtn.active { background-color: #d8b800; color: #fff; }
+#moveBigBtn.active { background-color: #3fa65a; color: #fff; }
+
+/* ===== コントロールパッド（移動・拡大縮小） ===== */
+.controlPanel {
+  position: absolute;
+  left: 50%;
+  top: 548px;
+  transform: translateX(-50%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 24px;
+  z-index: 200;
+  touch-action: none;
+}
+
+.dPad {
+  position: relative;
+  width: 138px;
+  height: 138px;
+}
+
+.controlBtn {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  border: none;
+  background: #111;
+  color: #fff;
+  font-size: 22px;
+  cursor: pointer;
+}
+.upBtn { top: 0; left: 45px; border-radius: 10px 10px 0 0; }
+.leftBtn { top: 45px; left: 0; border-radius: 10px 0 0 10px; }
+.rightBtn { top: 45px; right: 0; border-radius: 0 10px 10px 0; }
+.downBtn { bottom: 0; left: 45px; border-radius: 0 0 10px 10px; }
+
+.dPadCenter {
+  position: absolute;
+  top: 45px;
+  left: 45px;
+  width: 48px;
+  height: 48px;
+  background: #111;
+}
+#resetBtn {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: #9cd7f1;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.zoomControl {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.zoomBtn {
+  width: 54px;
+  height: 54px;
+  border: none;
+  border-radius: 50%;
+  background: #111;
+  color: #fff;
+  font-size: 26px;
+  cursor: pointer;
+}
+
+#confirmBtn {
+  position: absolute;
+  left: 138px;
+  top: 288px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: #f3ba65c5;
+  border: 2px solid #f1b355cb;
+  font-size: 18px;
+  color: #f6f4f7;
+  display: none;
+  z-index: 300;
+  pointer-events: auto;
+}
+
+#dressUpBtn {
+position: absolute;
+  width: 56px;
+  height: 48px;
+  top: 240px;
+  left: 136px;
+  border-radius: 50%;
+   font-family: "Great Vibes", cursive;
+  font-size: 18px;
+  color:rgb(5, 5, 175);
+  background: rgba(255,255,255,0.35);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  border: 2px solid rgba(240, 234, 234, 0.877);
+  border-radius: 35%;
+  z-index: 80;
+  display: none;
+  pointer-events: none;
+}
+
+
+/* ===== Save / 完成プレビュー（追加分のみ） ===== */
+#saveBtn {
+  position: absolute;
+  left: 138px;
+  top: 308px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: #6bb7e0;
+  border: 2px solid #57a3cf;
+  font-size: 15px;
+  font-weight: bold;
+  color: #fff;
+  display: none;
+  z-index: 300;
+  cursor: pointer;
+}
+
+#finalPreviewWrap {
+  display: none;
+  position: absolute;
+  inset: 6%;
+  z-index: 600;
+  background: rgba(255, 255, 255, 0.97);
+  border: 3px solid #e784a8;
+  border-radius: 14px;
+  padding: 10px;
+  box-shadow: 0 10px 30px rgba(200, 120, 160, 0.35);
+}
+
+#finalPreviewImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+@media (max-width: 768px) {
+  .canvasWrap {
+    width: 298px;
+    height: 412px;
+    left: -12px;
+    top: -12px;
+  }
+  #profilePhoto-row {
+  position: relative;
+  top: 258px;
+  left: 72px;
+  }
+  
+  #confirmBtn {
+  left: 104px;
+  top: 238px;
+}
+#synthesisModeText {
+  left: 88px;
+}
+
+#outfitCountChoice {
+ top: 248px;
+ left: 76px
+}
+.move-step-area {
+  top: 408px;
+}
+.controlPanel {
+ top: 508px;
+}
+#outfitPhoto-row {
+  top: 282px;
+  left: 78px;
+  width: 142px;
+}
+#profileMoveBtn,
+#outfitMoveBtn1,
+#outfitMoveBtn2 {
+  width: 48px;
+  height: 68px;
+}
+
+#profileMoveBtn {
+  position: absolute;
+  top: 338px;
+ 
+}
+
+#outfitMoveBtn1 {
+  position: absolute;
+   top: 338px;
+   
+}
+
+#outfitMoveBtn2 {
+position: absolute;
+   top: 338px;
+   
+}
+
+#saveBtn {
+  left: 104px;
+  top: 258px;
+}
+
+#eraseModeBtn {
+  top: 148px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+#eraseControls {
+  position: absolute;
+  top: 188px;
+  gap: 4px;
+
+font-size: 9px;
+}
+}
+
+/* ---------------------------------------------------------
+   完成プレビューのバラの枠（合成が終わったことが分かるように見せるだけ）
+   ・前と同じく、白い台紙で合成の画面全体を覆う（下の画面が透けないように）
+   ・その真ん中に、横2：縦3のバラの枠を比率を崩さずに置く
+   ・写真は枠の内側（透明な部分）に収める。保存する写真には枠を付けない
+   ・上の #finalPreviewWrap / #finalPreviewImg の指定は消さず、ここで上書きする
+   --------------------------------------------------------- */
+#finalPreviewWrap {
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 10px 30px rgba(200, 120, 160, 0.25);
+  overflow: hidden;
+}
+
+/* 枠：台紙の高さの96%、横2：縦3、真ん中 */
+.finalPreviewFrame {
+  position: absolute;
+  top: 2%;
+  left: 50%;
+  height: 96%;
+  width: auto;
+  aspect-ratio: 2 / 3;
+  max-width: 100%;
+  transform: translateX(-50%);
+  object-fit: fill;
+  pointer-events: none;
+}
+
+/* 写真：枠の内側（枠の高さの78%・枠の幅の70%）に収める */
+#finalPreviewImg {
+  position: absolute;
+  top: calc(2% + 96% * 0.11);
+  left: 50%;
+  height: calc(96% * 0.78);
+  width: auto;
+  aspect-ratio: 0.598;
+  max-width: 100%;
+  transform: translateX(-50%);
+  object-fit: contain;
+}

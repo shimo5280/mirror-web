@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mirror</title>
+
+  <link rel="icon" type="image/png" sizes="48x48" href="{{ url_for('static', filename='icons/favicon48.ico') }}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='icons/favicon32.ico') }}">
+  <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='icons/favicon16.ico') }}">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <!-- PC画面を舞台ごと、同じ比率で拡大・縮小する（フルスクリーン 1680×990 が基準。スマホ幅は今まで通り） -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pc-stage.css') }}">
+  <script src="{{ url_for('static', filename='js/stage-scale.js') }}" data-base-w="1680" data-base-h="990"></script>
+
+</head>
+
+<body>
+ <!-- ロゴの舞台（PC幅のとき、ロゴを画面と同じ比率で拡大・縮小する。スマホ幅では枠が無いのと同じ） -->
+ <div class="openingStage" id="openingStageLogo">
+ <img class="logo" 
+        src="{{url_for('static', filename='images/logo.png')}}" 
+        alt="Millor ロゴ">
+ </div>
+ <div class="bubble-bg">
+    <span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span>
+  </div>
+  
+  <!-- 「ようこそ」ボタンの舞台（ロゴと同じ。重なりの順番を変えないよう、ロゴとは別の枠） -->
+  <div class="openingStage" id="openingStageBtn">
+  <div class="goMirror">
+        <button id="mirrorBtn" type="button">ようこそ Mirrorへ</button>
+  </div>
+  </div>
+<div id="bubbleClothes">
+
+  <div class="clothBubble bubble1">
+  <img src="/static/images/start-bubbles/bubble_01.png" alt="">
+</div>
+
+<div class="clothBubble bubble2">
+  <img src="/static/images/start-bubbles/bubble_02.png" alt="">
+</div>
+
+<div class="clothBubble bubble3">
+  <img src="/static/images/start-bubbles/bubble_03.png" alt="">
+</div>
+
+<div class="clothBubble bubble4">
+  <img src="/static/images/start-bubbles/bubble_04.png" alt="">
+</div>
+</div>
+
+<script src="{{ url_for('static', filename='js/script.js') }}?v=7"></script>
+
+</body>
+</html>

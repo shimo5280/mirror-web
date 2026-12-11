@@ -1,0 +1,126 @@
+/* ============================================================
+   スマホのクローゼット：「使い方」ボタンとチュートリアル画面
+   （closet-tutorial.js が使う。既存の smartphone-closet.css には手を入れない）
+   ============================================================ */
+
+/* ---- 「使い方」ボタン（クローゼット画面の左上） ---- */
+#phone-tutorialBtn {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: 12px;
+  z-index: 70;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 20px;
+  border: 2px solid rgba(217, 79, 125, 0.8);
+  background: rgba(255, 255, 255, 0.85);
+  color: #a8336a;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+#phone-tutorialBtn:focus-visible { outline: 3px solid #d94f7d; outline-offset: 2px; }
+
+/* ---- チュートリアル画面（クローゼットの上に重ねる） ---- */
+.ct-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+  background: #f3dde4;
+  font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  color: #4a2a3a;
+}
+.ct-overlay[hidden] { display: none; }
+
+.ct-head { display: flex; align-items: center; justify-content: space-between; flex: none; }
+.ct-title {
+  margin: 0; font-size: 18px; font-weight: 700; color: #8e2f5c;
+  background: rgba(255, 255, 255, 0.7); padding: 4px 14px; border-radius: 16px;
+}
+.ct-close {
+  width: 44px; height: 44px; border-radius: 50%;
+  border: 2px solid rgba(217, 79, 125, 0.6); background: #fff; color: #8e2f5c;
+  font-size: 22px; line-height: 1; cursor: pointer;
+}
+
+/* ルナと吹き出し（ルナの絵は動かさない。吹き出しの文章だけ変わる） */
+.ct-guide { display: flex; align-items: flex-end; gap: 6px; flex: none; height: 132px; }
+.ct-luna { height: 132px; width: auto; flex: none; object-fit: contain; }
+.ct-bubble {
+  position: relative; flex: 1; align-self: stretch;
+  margin: 0 0 10px; padding: 10px 12px;
+  background: #fff; border: 2px solid rgba(217, 79, 125, 0.55); border-radius: 16px;
+  font-size: 14px; line-height: 1.6; display: flex; align-items: center;
+  overflow-y: auto;
+}
+.ct-bubble::before {               /* 吹き出しのしっぽ（ルナの方へ） */
+  content: ""; position: absolute; left: -10px; bottom: 18px;
+  border: 8px solid transparent; border-right-color: rgba(217, 79, 125, 0.55);
+}
+.ct-bubble-num { font-weight: 700; color: #a8336a; margin-right: 2px; }
+
+/* クローゼットの絵（固定）。番号つきの枠で操作する場所を示す */
+.ct-stage { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: center; }
+.ct-figure {
+  position: relative;
+  height: 100%;
+  max-width: 100%;
+  aspect-ratio: 945 / 1420;        /* クローゼットの見えている部分＋下のボタン3つの段（位置は closet-tutorial.js で割合にして置く） */
+  container-type: size;
+}
+.ct-figure > * { position: absolute; box-sizing: border-box; }
+.ct-inside, .ct-closet { object-fit: fill; }
+
+.ct-season, .ct-hanger {
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 14%; pointer-events: none;
+}
+.ct-season { border: 1px solid rgba(192, 169, 169, 0.8); }
+.ct-season img { width: 78%; height: 78%; object-fit: contain; }
+.ct-hanger {
+  border: 2px solid rgba(236, 120, 236, 0.7); background: rgba(240, 140, 230, 0.58);
+}
+.ct-hanger img { width: 60%; height: auto; }
+
+.ct-pill {
+  border-radius: 999px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; pointer-events: none; white-space: nowrap;
+}
+@supports (font-size: 1cqw) { .ct-pill { font-size: 5.6cqw; } }
+.ct-pill-select { color: #fff; background: rgba(233, 103, 190, 0.85); border: 2px solid rgba(231, 121, 198, 0.9); }
+.ct-pill-save { color: rgb(32, 15, 187); background: rgba(106, 218, 106, 0.75); border: 2px solid rgba(192, 169, 169, 0.8); font-family: 'Courier New', Courier, monospace; }
+.ct-pill-go { color: rgb(5, 5, 175); background: rgba(127, 161, 226, 0.75); border: 2px solid rgb(139, 139, 243); }
+
+/* 番号つきの枠 */
+.ct-frame { border: 3px solid var(--c); border-radius: 12px; pointer-events: none; }
+.ct-badge {
+  width: 24px; height: 24px; border-radius: 50%;
+  background: #fff; border: 2px solid var(--c); color: var(--c);
+  font-size: 13px; font-weight: 700; line-height: 20px; text-align: center;
+  transform: translate(-50%, -50%); pointer-events: none;
+}
+.ct-c1 { --c: #d94f7d; }
+.ct-c2 { --c: #3d7be0; }
+.ct-c3 { --c: #c2369a; }
+.ct-c4 { --c: #2f9e4f; }
+.ct-c5 { --c: #3d55d6; }
+
+/* 説明ボタン ①〜⑤ */
+.ct-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; flex: none; }
+.ct-step {
+  min-height: 52px; padding: 4px 2px; border-radius: 12px;
+  border: 2px solid var(--c); background: #fff; color: #4a2a3a;
+  font-family: inherit; font-size: 12px; line-height: 1.3; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+}
+.ct-step b { color: var(--c); font-size: 15px; }
+.ct-step[aria-pressed="true"] { background: var(--c); color: #fff; }
+.ct-step[aria-pressed="true"] b { color: #fff; }
+.ct-step:focus-visible, .ct-close:focus-visible { outline: 3px solid #8e2f5c; outline-offset: 2px; }

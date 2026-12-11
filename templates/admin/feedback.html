@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>お問い合わせ・アンケート管理</title>
+  <style>
+    body { font-family: sans-serif; background: #f8f2f7; margin: 0; padding: 24px; color: #333; }
+    h1 { font-size: 20px; margin: 0; }
+    h2 { font-size: 16px; margin: 28px 0 10px; }
+    a { color: #a85d7e; }
+    .topBar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 12px; flex-wrap: wrap; }
+    .topBar form { margin: 0; }
+    .logoutBtn { font-size: 13px; color: #a85d7e; background: none; border: none; cursor: pointer; text-decoration: underline; }
+    .nav { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .nav a { font-size: 13px; text-decoration: none; padding: 6px 14px; border-radius: 18px; background: #fff; border: 1px solid #ecc9da; }
+    .flashMsg { background: #ffe3ee; color: #a85d7e; padding: 8px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 14px; }
+    .card { background: #fff; padding: 16px; border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,0.08); margin-bottom: 14px; }
+    .hint { font-size: 12px; color: #888; margin: 4px 0 0; line-height: 1.6; }
+    table { border-collapse: collapse; width: 100%; font-size: 13px; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #f0dce6; vertical-align: top; }
+    th { color: #a85d7e; font-size: 12px; }
+    .bar { display: inline-block; height: 10px; background: #d94f7d; border-radius: 5px; vertical-align: middle; min-width: 2px; }
+    .num { text-align: right; white-space: nowrap; }
+    .badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #eee; color: #666; }
+    .badge.new { background: #ffe3ee; color: #b03a5b; }
+    .badge.done { background: #dff3e4; color: #2f7d46; }
+    .badge.bug { background: #ffe3ee; color: #b03a5b; }
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .filters a { font-size: 12px; text-decoration: none; padding: 4px 12px; border-radius: 14px; background: #fff; border: 1px solid #ecc9da; }
+    .filters a.current { background: #d94f7d; color: #fff; border-color: #d94f7d; }
+    .meta { font-size: 12px; color: #888; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
+    .body { white-space: pre-wrap; word-break: break-word; font-size: 14px; margin: 6px 0; }
+    .ans { font-size: 13px; margin: 3px 0; }
+    .ans.bug { color: #b03a5b; font-weight: bold; }
+    .detail { white-space: pre-wrap; word-break: break-word; font-size: 13px; background: #fff5f8; border-radius: 6px; padding: 6px 10px; margin: 2px 0 6px 12px; }
+    form.inline { display: inline; margin: 0; }
+    select { font-size: 12px; padding: 3px; }
+    button.small { font-size: 12px; padding: 3px 10px; border: none; border-radius: 10px; background: #d94f7d; color: #fff; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <div class="topBar">
+    <h1>お問い合わせ・アンケート管理</h1>
+    <form method="post" action="{{ url_for('admin.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="logoutBtn" type="submit">ログアウト（{{ admin.username }}）</button>
+    </form>
+  </div>
+
+  <nav class="nav">
+    <a href="{{ url_for('admin_home.home') }}">← 管理者ホーム</a>
+    <a href="{{ url_for('admin.panel') }}">共通画像の管理</a>
+    <a href="{{ url_for('shop_admin.index') }}">ショップ管理</a>
+    <a href="{{ url_for('feedback_admin.notify_settings') }}" style="background:#d94f7d;color:#fff;border-color:#d94f7d;">通知設定</a>
+  </nav>
+
+  {% with messages = get_flashed_messages() %}
+    {% for m in messages %}<div class="flashMsg">{{ m }}</div>{% endfor %}
+  {% endwith %}
+
+  {% if not ready %}
+    <div class="card">
+      <p>お問い合わせ用のテーブルが、まだ作られていません。</p>
+      <p class="hint">デプロイ時の <code>flask db upgrade</code> が済むと、この画面が使えるようになります。</p>
+    </div>
+  {% else %}
+
+  <h2>項目ごとの集計（全{{ submission_count }}件の送信）</h2>
+  <div class="card">
+    <p class="hint" style="margin-bottom:8px;">「不具合があった」の人数が多い項目ほど、上にあります。</p>
+    <table>
+      <tr><th>項目</th><th class="num">回答数</th><th class="num">不具合あり</th><th>選択肢ごとの人数</th></tr>
+      {% for s in summary|sort(attribute='bug', reverse=True) %}
+      <tr>
+        <td>Q{{ s.no }} {{ s.short }}</td>
+        <td class="num">{{ s.total }}</td>
+        <td class="num">
+          {% if s.bug %}<span class="badge bug">{{ s.bug }}件</span>{% else %}0{% endif %}
+          {% if s.total and s.bug %}<span class="bar" style="width: {{ (s.bug / s.total * 80)|round|int }}px;"></span>{% endif %}
+        </td>
+        <td>
+          {% for o in s.options %}
+            <span style="margin-right:10px;{% if o.is_bug %}color:#b03a5b;{% endif %}">{{ o.label }} {{ o.count }}</span>
+          {% endfor %}
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <h2>送信された内容（{{ total }}件）</h2>
+  <div class="filters">
+    <a href="{{ url_for('feedback_admin.index') }}" class="{% if not status and not kind %}current{% endif %}">すべて</a>
+    {% for key, label in statuses %}
+      <a href="{{ url_for('feedback_admin.index', status=key) }}" class="{% if status == key %}current{% endif %}">{{ label }}</a>
+    {% endfor %}
+    <a href="{{ url_for('feedback_admin.index', kind='inquiry') }}" class="{% if kind == 'inquiry' %}current{% endif %}">お問い合わせあり</a>
+    <a href="{{ url_for('feedback_admin.index', kind='survey') }}" class="{% if kind == 'survey' %}current{% endif %}">アンケートあり</a>
+  </div>
+
+  {% if not rows %}
+    <div class="card"><p class="hint">該当する送信はありません。</p></div>
+  {% endif %}
+
+  {% for r in rows %}
+  <div class="card">
+    <div class="meta">
+      <span>#{{ r.id }}</span>
+      <span>{{ r.created_at.strftime('%Y-%m-%d %H:%M') if r.created_at else '' }} (UTC)</span>
+      <span class="badge {{ r.status }}">{{ r.status_label }}</span>
+      {% if r.category %}<span class="badge">{{ r.category }}</span>{% endif %}
+      {% if r.reply_wanted %}
+        <span class="badge new">返信希望：{% if r.reply_to %}{{ r.reply_to }}{% else %}会員情報なし{% endif %}</span>
+      {% endif %}
+    </div>
+
+    {% if r.body %}<div class="body">{{ r.body }}</div>{% endif %}
+
+    {% if r.answers %}
+      <div style="margin-top:8px;">
+        {% for a in r.answers %}
+          <div class="ans {% if a.is_bug %}bug{% endif %}">Q{{ a.no }} {{ a.short }}：{{ a.label }}</div>
+          {% if a.detail %}<div class="detail">{{ a.detail }}</div>{% endif %}
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <form class="inline" method="post" action="{{ url_for('feedback_admin.set_status', submission_id=r.id) }}" style="display:block; margin-top:8px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="back" value="{{ request.full_path.rstrip('?') }}">
+      <select name="status">
+        {% for key, label in statuses %}<option value="{{ key }}" {% if key == r.status %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button class="small" type="submit">変更</button>
+    </form>
+  </div>
+  {% endfor %}
+
+  <div class="filters">
+    {% if page > 1 %}<a href="{{ url_for('feedback_admin.index', status=status, kind=kind, page=page-1) }}">← 前へ</a>{% endif %}
+    {% if has_next %}<a href="{{ url_for('feedback_admin.index', status=status, kind=kind, page=page+1) }}">次へ →</a>{% endif %}
+  </div>
+
+  {% endif %}
+</body>
+</html>

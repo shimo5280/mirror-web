@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#faf6f5">
+
+  <title>ショップ - ミラー</title>
+
+  <link rel="icon" type="image/png" sizes="48x48" href="{{ url_for('static', filename='icons/favicon48.ico') }}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='icons/favicon32.ico') }}">
+  <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='icons/favicon16.ico') }}">
+
+  <!--
+    外部への依存は、このGoogle Fonts（文字の見た目だけ）の1か所です。
+    読み込めない場合も、下の代替フォント（font-family の後ろの候補）で表示されます。
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700&family=Noto+Sans+JP:wght@300;400;500;600&display=swap"
+    rel="stylesheet">
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/shop.css') }}">
+</head>
+
+<body class="shopBody" data-items-url="{{ url_for('shop_api.public_items') }}">
+
+  <!-- 店内の背景（画像を使う場合は、shop-data.js の backgroundImage に指定する） -->
+  <div class="shopBg" id="shopBg" aria-hidden="true">
+    <!-- 背景は画面より横に広く作り、商品を左右に切り替えると、背景も左右にゆっくりずれる -->
+    <div class="shopBgScene" id="shopBgScene">
+      <div class="shopBgWall"></div>
+      <div class="shopBgRacks"></div>
+      <div class="shopBgFloor"></div>
+    </div>
+    <div class="shopBgVeil"></div>
+  </div>
+
+  <div class="shopApp">
+
+    <!-- ================= 上部：看板と売り場の切り替え ================= -->
+    <header class="shopHeader">
+      <div class="shopBoard">
+        <div class="shopBoardTop">
+          <a class="roundBtn" id="backBtn" href="{{ url_for('smartphone') }}" aria-label="スマートフォンの画面に戻る">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </a>
+
+          <div class="shopTitleBox">
+            <div class="shopBadge">
+              <span class="shopBadgeDot"></span>
+              <span class="shopBadgeText">Virtual Boutique</span>
+            </div>
+            <h1 class="shopTitle"><span id="shopName">LUMIÈRE</span> <span class="shopTitleSub" id="shopSub">by ミラー</span></h1>
+            <p class="shopTagline" id="shopTagline">新作リアルコレクション展示中</p>
+          </div>
+
+          <!-- バッグ：無料Web版では使わないため見えなくしている（有料アプリ版で使う予定なので、残しておく）。
+               ボタンの場所はそのまま残すので、看板の並びは変わらない -->
+          <button type="button" class="roundBtn" data-soon aria-label="バッグ（準備中）" style="visibility:hidden" aria-hidden="true" tabindex="-1">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- 売り場（系統）の切り替え。6つ並ぶので、横にスクロールできる -->
+        <div class="floorTabsWrap">
+          <div class="floorTabs" id="floorTabs" role="tablist" aria-label="売り場の切り替え"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ================= 中央：商品の展示ケースと、左右の矢印 ================= -->
+    <main class="shopStage">
+
+      <button type="button" class="navBtn" id="prevBtn" aria-label="前の商品">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6" />
+        </svg>
+      </button>
+
+      <div class="showcaseCol">
+        <div class="showcase glassPanel" id="showcase">
+          <div class="showcaseInner" id="showcaseInner">
+
+            <div class="showcaseTop">
+              <span class="shopBadge shopBadgeLeft">New Arrival</span>
+              <span class="kindTag" id="kindTag" hidden>
+                <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                </svg>
+                <span id="kindText">普通の服</span>
+              </span>
+            </div>
+
+            <!-- 商品画像の表示場所。画像が無いときは、ハンガーの印を出す -->
+            <div class="itemSlot" id="itemSlot">
+              <div class="itemPlaceholder" id="itemPlaceholder">
+                <div class="itemPlaceholderIcon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4a2 2 0 100 4 2 2 0 000-4z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c2 2 5 4.5 9 7.5L3 15.5C7 12.5 10 10 12 8z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 16v3m12-3v3" />
+                  </svg>
+                </div>
+                <p class="itemPlaceholderTitle">商品画像 配置スペース</p>
+                <p class="itemPlaceholderSub">（試着アバター/アイテム配置エリア）</p>
+              </div>
+              <img class="itemImage" id="itemImage" alt="" hidden>
+              <div class="slotGlow" aria-hidden="true"></div>
+            </div>
+
+            <div class="showcaseCaption" aria-live="polite">
+              <h2 class="itemName" id="itemName">読み込み中…</h2>
+              <p class="itemSpec" id="itemSpec"></p>
+            </div>
+
+          </div>
+        </div>
+        <div class="pedestalShadow" aria-hidden="true"></div>
+      </div>
+
+      <button type="button" class="navBtn" id="nextBtn" aria-label="次の商品">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 18l6-6-6-6" />
+        </svg>
+      </button>
+
+    </main>
+
+    <!-- ================= 下部：位置のドットと、2つのボタン ================= -->
+    <footer class="shopFooter">
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+      <div class="footerPanel glassPanel">
+        <div class="dots" id="dots"></div>
+
+        <div class="actionRow">
+          <!-- ミラーで試着：無料Web版では使わないため非表示 -->
+          <button type="button" class="actionBtn actionBtnSecondary" data-soon hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+            <span>ミラーで試着</span>
+          </button>
+
+          <!-- 無料で受け取る：表示中の服を、ルナのストレージの「服」に保存する（shop.js の onReceive） -->
+          <button type="button" class="actionBtn actionBtnPrimary" id="receiveBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V4a2 2 0 112 2h-2zm0 0V4a2 2 0 10-2 2h2m-7 4h14a2 2 0 012 2v2H3v-2a2 2 0 012-2zm0 4h14v7a2 2 0 01-2 2H5a2 2 0 01-2-2v-7z" />
+            </svg>
+            <span>無料で受け取る</span>
+          </button>
+        </div>
+
+        <p class="footerNote">※ 受け取った服は、ルナのストレージの『服』に保存されます。</p>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- 商品データ（中身）→ 画面の動き の順に読み込む -->
+  <script src="{{ url_for('static', filename='js/mirror-storage-v2.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/shop-data.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/shop.js') }}"></script>
+</body>
+
+</html>

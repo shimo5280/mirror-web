@@ -1,0 +1,119 @@
+/* ============================================================
+   album-page.css
+   ミラールームのアルバムの「中身」を、アルバムらしい見た目にする。
+   ・台紙（albumPage）を、紙の色＋まんなかのとじ目（見開き）にする
+   ・写真（photoSlot）を、白いふちの写真（ポラロイド風）にして、少し傾け、影をつける
+   ・写真の上に、テープをはる
+   ・空の枠は、ほんのり点線だけにする
+   ※ 大きさ・位置・並び方は変えていません（room.css / mobile-mirror.css のまま）。
+   ※ 元に戻したいときは、HTMLのこのファイルの <link> を消すだけです。
+   ============================================================ */
+
+#albumPage,
+#mobile-albumPage {
+  background:
+    linear-gradient(90deg,
+      rgba(110, 80, 40, 0) calc(50% - 16px),
+      rgba(110, 80, 40, 0.16) 50%,
+      rgba(110, 80, 40, 0) calc(50% + 16px)),
+    linear-gradient(180deg, #fbf6ea 0%, #f3ead6 100%);
+}
+
+.photoSlot {
+  --tilt: -1.6deg;
+  position: relative;
+  border: 0;
+  border-radius: 2px;
+  background: #fffdf7;
+  padding: 4px 4px 10px;
+  box-shadow: 0 2px 6px rgba(70, 45, 20, 0.35), 0 0 0 1px rgba(110, 80, 40, 0.1);
+  overflow: visible;
+  transform: rotate(var(--tilt));
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+#albumPage > :nth-child(even) .photoSlot,
+#mobile-albumPage > :nth-child(even) .photoSlot {
+  --tilt: 1.4deg;
+}
+
+.photoSlot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #efe9de;
+  border-radius: 1px;
+}
+
+/* 写真が入っている枠：押せる感じ＋上にテープ */
+.photoSlot:not(:empty) {
+  cursor: pointer;
+}
+.photoSlot:not(:empty):hover {
+  transform: rotate(var(--tilt)) scale(1.04);
+  box-shadow: 0 4px 10px rgba(70, 45, 20, 0.42), 0 0 0 1px rgba(110, 80, 40, 0.12);
+}
+.photoSlot:not(:empty)::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 38%;
+  height: 9px;
+  transform: translateX(-50%) rotate(-3deg);
+  background: rgba(236, 212, 150, 0.8);
+  box-shadow: 0 1px 1px rgba(70, 45, 20, 0.2);
+}
+
+/* 空の枠：写真が入るまで、ほんのり点線だけ */
+.photoSlot:empty {
+  background: transparent;
+  box-shadow: none;
+  border: 1.5px dashed rgba(110, 80, 40, 0.28);
+  transform: none;
+}
+
+/* 写真1枚ずつを入れているボタンの、うすい色・ふちを消す（見た目を台紙に溶け込ませる） */
+#albumPage > button,
+#mobile-albumPage > button {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+/* パソコン版：写真を、スマホ版と同じくらいの大きさ・形にして、各ページ（左右）のまんなかに置く */
+#albumPage > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+#albumPage .photoSlot {
+  width: auto;
+  height: 92%;
+  aspect-ratio: 9 / 10;
+  margin: 0;
+}
+
+/* 写真を大きく見せる画面は、アルバムと入れかわりで出るので、まわりを暗くしない */
+#memorialScreen,
+#mobile-memorialScreen {
+  box-shadow: none;
+  background: transparent;
+}
+
+/* 大きく見せる画面の人物を、枠に合わせて大きくする。
+   --zoom が倍率（1.2倍）。枠の穴からはみ出す分は、穴の形で切り取って収める。
+   （写真の余白が切れるだけで、枠の外には出ない）
+   やり方：写真の入れ物を穴より --zoom 倍大きくして、まんなかに置き、
+   はみ出した分だけ clip-path で切り落とす。 */
+#memorialScreen #albumInner,
+#mobile-memorialScreen #mobile-albumInner {
+  --zoom: 1.2;
+  width: calc(79.6% * var(--zoom));
+  height: calc(84.8% * var(--zoom));
+  left: calc(10.2% - 79.6% * (var(--zoom) - 1) / 2);
+  top: calc(7.6% - 84.8% * (var(--zoom) - 1) / 2);
+  clip-path: inset(calc((1 - 1 / var(--zoom)) * 50%));
+}

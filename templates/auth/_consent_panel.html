@@ -1,0 +1,51 @@
+{#
+  利用規約とプライバシーポリシーの本文を表示し、最後までスクロールすると「同意して進む」を押せるようにする。
+  新規登録の前（register_consent.html）と、規約が更新されたときの再同意（onboarding.html）で共通に使う。
+  使う側で consent_action（送信先）と consent_lead（上の説明文）を用意する。
+  本文は利用規約・プライバシーポリシーのページと同じもの（_terms_text.html・_privacy_text.html）を使う。
+#}
+<form method="post" action="{{ consent_action }}" class="consentPanel" id="consentPanel">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="agree_terms" value="on">
+  <input type="hidden" name="agree_privacy" value="on">
+  <input type="hidden" name="terms_version" value="{{ terms_version }}">
+
+  <p class="onboardingMessage consentLead">{{ consent_lead }}</p>
+
+  <div class="legalBody-inner consentScroll" id="consentScroll" tabindex="0" role="region" aria-label="利用規約とプライバシーポリシー">
+    <p class="consentDocTitle">利用規約</p>
+    <p class="legalVersion consentDocVersion">第 {{ terms_version }} 版</p>
+    {% include "auth/_terms_text.html" %}
+    <p class="consentDocTitle consentDocTitleNext">プライバシーポリシー</p>
+    {% include "auth/_privacy_text.html" %}
+  </div>
+
+  <p class="consentScrollHint" id="consentScrollHint">最後までスクロールすると「同意して進む」を押せます</p>
+  <button type="submit" class="authSubmit" id="consentAgreeBtn" disabled>同意して進む</button>
+  <noscript><p class="consentScrollHint">この画面を使うには、ブラウザーのJavaScriptを有効にしてください。</p></noscript>
+</form>
+<script>
+  (function () {
+    "use strict";
+    // 本文を最後までスクロールしたら「同意して進む」を押せるようにする（一度押せるようになったら戻さない）
+    var box = document.getElementById("consentScroll");
+    var button = document.getElementById("consentAgreeBtn");
+    var hint = document.getElementById("consentScrollHint");
+    if (!box || !button) return;
+    var reached = false;
+    function check() {
+      if (reached) return;
+      // 画面に表示される前（案内の会話中など）は判定しない
+      if (box.clientHeight === 0) return;
+      if (box.scrollTop + box.clientHeight >= box.scrollHeight - 8) {
+        reached = true;
+        button.disabled = false;
+        if (hint) hint.textContent = "内容をご確認のうえ、「同意して進む」を押してください";
+      }
+    }
+    box.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
+    if (window.ResizeObserver) new ResizeObserver(check).observe(box);
+    check();
+  })();
+</script>

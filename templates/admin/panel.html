@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>共通画像の管理</title>
+  <style>
+    body { font-family: sans-serif; background: #f8f2f7; margin: 0; padding: 24px; }
+    h1 { font-size: 20px; margin: 0; }
+    h2 { font-size: 16px; margin: 28px 0 10px; }
+    .topBar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 12px; }
+    .topBar form { margin: 0; }
+    .logoutBtn { font-size: 13px; color: #a85d7e; background: none; border: none; cursor: pointer; text-decoration: underline; }
+    .flashMsg { background: #ffe3ee; color: #a85d7e; padding: 8px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; }
+    .uploadForm { background: #fff; padding: 16px; border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,0.08); margin-bottom: 8px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+    .kindChoice { display: flex; gap: 14px; border: none; padding: 0; margin: 0; }
+    .kindChoice label { font-size: 14px; cursor: pointer; }
+    .uploadForm button { padding: 8px 18px; border: none; border-radius: 20px; background: #d94f7d; color: #fff; font-weight: bold; cursor: pointer; }
+    .hint { font-size: 12px; color: #888; margin: 0 0 8px; }
+    .imageGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; }
+    .imageCard { background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.08); }
+    .imageCard img { width: 100%; height: 140px; object-fit: cover; display: block; }
+    .imageCard form { padding: 6px 8px 0; text-align: center; }
+    .imageCard form:last-child { padding-bottom: 8px; }
+    .imageCard button { width: 100%; padding: 6px; border: none; border-radius: 8px; background: #eee; font-size: 12px; cursor: pointer; }
+    .imageCard .del { color: #a33; }
+    .emptyState { color: #999; font-size: 14px; }
+  </style>
+</head>
+<body>
+
+  <div class="topBar">
+    <h1>共通画像の管理（全ユーザーのルナに表示されます）</h1>
+    <form method="post" action="{{ url_for('admin.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="logoutBtn" type="submit">ログアウト（{{ admin.username }}）</button>
+    </form>
+  </div>
+
+  {% with messages = get_flashed_messages() %}
+    {% for m in messages %}<div class="flashMsg">{{ m }}</div>{% endfor %}
+  {% endwith %}
+
+  <form class="uploadForm" method="post" action="{{ url_for('admin.panel') }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="file" name="image" accept="image/*" required>
+    <fieldset class="kindChoice">
+      <label><input type="radio" name="kind" value="person" required> 人物</label>
+      <label><input type="radio" name="kind" value="outfit" required> 服</label>
+    </fieldset>
+    <button type="submit">登録</button>
+  </form>
+  <p class="hint">登録するときは、必ず「人物」か「服」を選んでください。</p>
+
+  {% macro section(title, items, kind) %}
+    <h2>{{ title }}（{{ items|length }}）</h2>
+    {% if items %}
+      <div class="imageGrid">
+        {% for img in items %}
+          <div class="imageCard">
+            <img src="{{ img.secure_url }}" alt="">
+            {% if kind == 'unclassified' %}
+              <form method="post" action="{{ url_for('admin.classify', public_id=img.public_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="kind" value="person">
+                <button type="submit">人物にする</button>
+              </form>
+              <form method="post" action="{{ url_for('admin.classify', public_id=img.public_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="kind" value="outfit">
+                <button type="submit">服にする</button>
+              </form>
+            {% endif %}
+            <form method="post" action="{{ url_for('admin.delete_image', public_id=img.public_id) }}"
+                  onsubmit="return confirm('削除しますか？（全ユーザーの画面から消えます）');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="del" type="submit">削除</button>
+            </form>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="emptyState">まだありません。</p>
+    {% endif %}
+  {% endmacro %}
+
+  {{ section('人物', groups.person, 'person') }}
+  {{ section('服', groups.outfit, 'outfit') }}
+  {% if groups.unclassified %}
+    <p class="hint">未分類の画像は、人物か服にするまで、ユーザーのルナには表示されません。</p>
+    {{ section('未分類（旧管理画面で登録したもの）', groups.unclassified, 'unclassified') }}
+  {% endif %}
+
+</body>
+</html>

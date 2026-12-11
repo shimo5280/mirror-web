@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>案内所</title>
+  <link rel="icon" type="image/png" sizes="48x48" href="{{ url_for('static', filename='icons/favicon48.ico') }}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='icons/favicon32.ico') }}">
+  <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='icons/favicon16.ico') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/mobile-storage-place.css') }}">
+</head>
+<!--
+  ルナの案内所（スマホ用の画面）
+  ・PC用は storage-place.html（/storage-place）。こちらはスマホ用（/mobile-storage-place）。
+  ・動き（保存・削除・アルバム登録・合成へ渡す）は、PC用と同じ storage-place.js を使う。
+    そのため、ボタンや枠の id は PC用と同じ名前にしている（変えると動かなくなる）。
+  ・data-layout="mobile" が、storage-place.js に「スマホ用の画面」だと伝える目印。
+-->
+<body data-layout="mobile">
+<div id="mStorageApp">
+
+  <!-- 宇宙の保管庫の背景（スマホ用の縦長） -->
+  <img class="mStorageBg" src="{{ url_for('static', filename='images/backgrounds/mobileStorage-bg.png') }}" alt="" aria-hidden="true">
+
+  <!-- 見出しと「案内」 -->
+  <header id="lunaMobileHeader">
+    <h1 id="lunaMobileTitle">ルナの案内所</h1>
+    <button id="lunaGuideOpenBtn" type="button" aria-haspopup="dialog" aria-controls="lunaGuide">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.5"/></svg>
+      案内
+    </button>
+    <!-- 疑似スマホのホーム画面へ戻る（合成写真の🏠と同じ見た目） -->
+    <a id="homeBtn" href="/smartphone" aria-label="ホームへ戻る" title="ホームへ戻る">🏠</a>
+  </header>
+
+  <!-- 保管庫の種類（素材 / 合成済み / アルバム） -->
+  <nav id="storageCategoryTabs" aria-label="保管庫の種類">
+    <button class="categoryTabBtn active" data-category="material" type="button">素材</button>
+    <button class="categoryTabBtn" data-category="composed" type="button">合成済み</button>
+    <button class="categoryTabBtn" data-category="album" type="button">アルバム</button>
+  </nav>
+
+  <!-- 「素材」の中で、人物と服・素材を切り替える -->
+  <div id="materialTypeSwitch" role="group" aria-label="素材の種類">
+    <button class="materialTypeBtn active" data-type="person" type="button" aria-pressed="true">人物</button>
+    <button class="materialTypeBtn" data-type="outfit" type="button" aria-pressed="false">服・素材</button>
+  </div>
+
+  <!-- 枚数と「＋ 追加」。
+       追加ボタンは、上の切り替え（人物 / 服・素材）で選んでいる方だけが出る。
+       押したときに保存される種類は、その切り替えのとおり（人物＝人物、服・素材＝服）。
+       ボタンは人物用と服用の2つを持っている（storage-place.js がこの id で探すので、id は変えない） -->
+  <div id="storageToolbar">
+    <p id="storageCountLabel" aria-live="polite"></p>
+    <div id="materialAddBtns">
+      <button id="personAddBtn" type="button" style="display:none;" aria-label="人物の写真を追加">＋ 追加</button>
+      <button id="clothesAddBtn" type="button" style="display:none;" aria-label="服・素材の写真を追加">＋ 追加</button>
+    </div>
+  </div>
+  <input id="personAddInput" type="file" accept="image/*" style="display:none;">
+  <input id="clothesAddInput" type="file" accept="image/*" style="display:none;">
+
+  <!-- 写真の一覧（2列。縦にずらして見る。中身は storage-place.js が作る） -->
+  <div id="ClothesCollection"></div>
+
+  <!-- 選択中の写真の操作（削除 / アルバムに登録）。選択中だけ出る -->
+  <div id="ClothesPager" hidden>
+    <!-- ページ切り替えは使わない（storage-place.js が探すので、見えない形で置いておく） -->
+    <button class="pagerBtn" id="clothesPrevBtn" type="button" aria-label="前へ" hidden>◀</button>
+    <span class="pagerLabel" id="clothesPageLabel" hidden>1 / 1</span>
+    <button class="pagerBtn" id="clothesNextBtn" type="button" aria-label="次へ" hidden>▶</button>
+    <button id="lunaDeleteBtn" type="button" style="visibility:hidden;">削除</button>
+  </div>
+
+  <!-- 合成などから「選びに来た」ときだけ出る -->
+  <button id="lunaConfirmPickBtn" type="button" style="display:none;" disabled>
+    この画像をルナに持っていってもらう
+  </button>
+
+  <!-- ルナと吹き出し（写真の一覧にかからないよう、下の帯に収める） -->
+  <div id="lunaBar">
+    <div class="lunaFace">
+      <img src="{{ url_for('static', filename='images/calot.png') }}" alt="ルナ">
+    </div>
+    <p class="lunaBarSpeech"><span class="lunaBarName">ルナ</span>　大きく見て選べるよ。下へずらすと続きがあるよ！</p>
+  </div>
+
+  {# 「案内」で開く画面（PC用と共通：templates/_luna_guide.html） #}
+  {% include "_luna_guide.html" %}
+
+</div>
+
+<script src="{{ url_for('static', filename='js/page-restore-guard.js') }}?v=1"></script>
+<!-- 裏側の新ストレージ MirrorStorageV2（画像の実データはすべてこちらが持つ） -->
+<script src="{{ url_for('static', filename='js/mirror-storage-v2.js') }}"></script>
+<!-- ルナの案内所の動き（PC用と同じファイル） -->
+<script src="{{ url_for('static', filename='js/storage-place.js') }}"></script>
+</body>
+</html>

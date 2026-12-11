@@ -1,0 +1,19 @@
+{% extends "admin/shop/base.html" %}
+{% set nav = 'categories' %}
+{% block title %}系統の削除{% endblock %}
+
+{% block content %}
+  <h2 style="margin-top:0">この系統を削除しますか？</h2>
+
+  <div class="card" style="max-width:520px">
+    <p style="margin:0 0 8px;font-size:16px;font-weight:bold;overflow-wrap:anywhere">{{ category.name }}</p>
+    <p class="hint" style="color:#a33">この系統には、商品がありません。削除すると、元に戻せません（あとから同じ名前で作り直すことはできます）。</p>
+    <div class="actions">
+      <form method="post" action="{{ url_for('shop_admin.category_delete', category_id=category.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn danger" type="submit">削除する</button>
+      </form>
+      <a class="btn sub" href="{{ url_for('shop_admin.categories') }}">キャンセル</a>
+    </div>
+  </div>
+{% endblock %}

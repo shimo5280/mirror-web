@@ -1,0 +1,37 @@
+{% extends "admin/shop/base.html" %}
+{% set nav = 'items' %}
+{% block title %}商品の削除{% endblock %}
+
+{% block head %}
+  <style>
+    .confirmCard { max-width: 520px; }
+    .confirmCard .preview { width: 140px; height: 140px; object-fit: contain; background: #f3ecf1; border-radius: 10px; display: block; margin-bottom: 12px; }
+    .warn { color: #a33; font-size: 13px; line-height: 1.7; }
+  </style>
+{% endblock %}
+
+{% block content %}
+  <h2 style="margin-top:0">この商品を削除しますか？</h2>
+
+  <div class="card confirmCard">
+    <img class="preview" src="{{ item.image_url }}" alt="">
+    <p style="margin:0 0 6px;font-size:16px;font-weight:bold;overflow-wrap:anywhere">{{ item.name }}</p>
+    <p class="hint">
+      系統：{{ item.category.name }} ／ {{ kind_labels.get(item.kind, item.kind) }} ／
+      {% if item.price == 0 %}無料（0円）{% else %}{{ '{:,}'.format(item.price) }}円{% endif %} ／
+      {% if item.is_published %}公開中{% else %}非公開{% endif %}
+    </p>
+    <p class="warn">
+      削除すると、ショップ画面から消え、Cloudinaryに保存した画像も削除されます。<strong>元に戻せません。</strong><br>
+      一時的に隠したいだけなら、削除せずに「非公開にする」を使ってください。
+    </p>
+
+    <div class="actions">
+      <form method="post" action="{{ url_for('shop_admin.item_delete', item_id=item.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn danger" type="submit">削除する</button>
+      </form>
+      <a class="btn sub" href="{{ url_for('shop_admin.index') }}">キャンセル</a>
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>合成アプリ</title>
+
+ <link rel="icon" type="image/png" sizes="48x48" href="{{ url_for('static', filename='icons/favicon48.ico') }}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='icons/favicon32.ico') }}">
+  <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='icons/favicon16.ico') }}">
+  
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/synthesis.css') }}?v=3">
+</head>
+
+<body>
+  <div class="container">
+    <div class="app">
+       <!-- 新規追加：スマートフォンのホーム画面へ戻るボタン -->
+ <!-- 新規追加：スマートフォンのホーム画面へ戻るボタン -->
+      <button type="button" id="homeBtn" aria-label="ホームへ戻る">🏠</button>
+
+
+
+      <div class="chatArea">
+
+        <div id="selectArea">
+              <!-- 新規追加：ルナのキャラクターと吹き出し -->
+          <div class="selectLunaRow">
+            <img class="selectLunaImg" src="{{ url_for('static', filename='images/calot.png') }}" alt="ルナ">
+            <div class="selectLunaSpeech">
+              ルナ「1着だけ着替えるならシンプルがおすすめ！<br>
+              トップスとボトムスを一緒に着替えたいなら<br>
+              ノーマルを選んでね♪」
+            </div>
+          </div>
+
+          <p>合成方法を選択してください</p>
+          <div id="choiceArea">
+            <button id="simpleBtn" type="button">シンプル</button>
+            <button id="normalBtn" type="button">ノーマル</button>
+          </div>
+        </div>
+
+        <!-- ノーマル合成画面：今回は人物の選択ボタンだけ -->
+        <div id="synthesisArea">
+            <!-- キャンバス操作 -->
+               <div id="canvasPage">
+                  <div class="canvasWrap">
+
+          <!-- 新規追加：人物用canvas -->
+          <canvas id="dressCanvas1"></canvas>
+          <!-- 新規追加：服1・服2用canvas（人物の上に重ねる） -->
+          <canvas id="dressCanvas2"></canvas>
+          <canvas id="dressCanvas3"></canvas>
+
+          <div id="profilePhoto-row">
+            <span class="photoBtnLabel">人物</span>
+
+            <button id="profileCameraBtn" type="button">
+              <img src="{{ url_for('static', filename='images/camera-icon.png') }}" alt="カメラ">
+            </button>
+
+            <button id="profileFileBtn" type="button">
+              <img src="{{ url_for('static', filename='images/calot.png') }}" alt="ルナのストレージ">
+            </button>
+
+            <input id="profileCameraInput" type="file" accept="image/*" capture="user" hidden>
+
+          </div>
+            <button id ="profileMoveBtn" type="button"></button>
+            <button id ="outfitMoveBtn1" type="button" ></button>
+            <button id ="outfitMoveBtn2" type="button" ></button>
+            <button id="confirmBtn" type="button">OK</button>
+            <button id="dressUpBtn" type="button">Dress Up</button>
+            <button id="saveBtn" type="button" style="display:none;">Save</button>
+            <div id="finalPreviewWrap" style="display:none;">
+              <img id="finalPreviewImg" alt="完成プレビュー">
+              <!-- 完成プレビューを囲むバラの枠（ノーマル合成はピンク）。表示だけで、保存する写真には付けない -->
+              <img class="finalPreviewFrame" src="{{ url_for('static', filename='images/frames/normal-frame.png') }}" alt="" aria-hidden="true">
+            </div>
+            <p id="synthesisModeText">合成モード中</p>
+
+          <!-- 新規追加：人物が確定したら出す、服の枚数選択 -->
+          <div id="outfitCountChoice" style="display:none;">
+            <p class="outfitCountQuestion">服は何枚ですか？</p>
+            <div class="outfitCountButtons">
+              <button id="countOneBtn" type="button">1枚</button>
+              <button id="countTwoBtn" type="button">2枚</button>
+            </div>
+          </div>
+
+          <!-- 新規追加：枚数選択後に出す、服の選択行（1枚なら服1のみ、2枚なら服1・服2） -->
+          <div id="outfitPhoto-row" style="display:none;">
+            <span class="outfitBtnLabel">合成素材</span>
+
+            <button id="outfitFileBtn" type="button">服１
+              <img src="{{ url_for('static', filename='images/calot.png') }}" alt="服1">
+            </button>
+
+            <button id="outfit2FileBtn" type="button" style="display:none;">服２
+              <img src="{{ url_for('static', filename='images/calot.png') }}" alt="服2">
+            </button>
+          </div>
+
+            <!-- 新規追加：2回目のOKで表示する、鍵括弧の枠 -->
+            <div id="synehsis-frame" style="display:none;">
+              <span class="frameCorner topLeft"></span>
+              <span class="frameCorner topRight"></span>
+              <span class="frameCorner bottomLeft"></span>
+              <span class="frameCorner bottomRight"></span>
+              <p class="frameHintText">この枠に収めてください</p>
+            </div>
+
+            <div class="move-step-area">
+  <p class="move-title">MOVE</p>
+  <div class="move-step-buttons">
+    <button
+      type="button"
+      id="moveSmallBtn"
+      data-step="1"
+    >
+      ちょい
+    </button>
+
+    <button
+      type="button"
+      id="moveMediumBtn"
+      data-step="5"
+    >
+      もうちょい
+    </button>
+
+    <button
+      type="button"
+      id="moveBigBtn"
+      data-step="10"
+    >
+      ビュン
+    </button>
+  </div>
+</div>
+    
+          <!-- コントロールパッド（移動・拡大縮小） -->
+          <div class="controlPanel">
+            <div class="dPad">
+              <button id="moveUpBtn" class="controlBtn upBtn" type="button">▲</button>
+              <button id="moveLeftBtn" class="controlBtn leftBtn" type="button">◀</button>
+              <button id="moveRightBtn" class="controlBtn rightBtn" type="button">▶</button>
+              <button id="moveDownBtn" class="controlBtn downBtn" type="button">▼</button>
+              <div class="dPadCenter"></div>
+            </div>
+            <div class="zoomControl">
+              <button id="zoomInBtn" class="zoomBtn" type="button">＋</button>
+              <button id="zoomOutBtn" class="zoomBtn" type="button">－</button>
+            </div>
+          </div>
+
+         </div>
+        </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 新ストレージ MirrorStorageV2：人物・服の取得と、完成画像(composite)の保存 -->
+  <script src="{{ url_for('static', filename='js/mirror-storage-v2.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/mirror-storage-v2-synthesis-bridge.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/synthesis-work-state.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/synthesis.js') }}?v=3"></script>
+  <script src="{{ url_for('static', filename='js/dressup-effect.js') }}?v=1"></script>
+  <!-- 完成したとき、バラの枠のまわりにキラキラを出す（鏡と同じ見た目） -->
+  <script src="{{ url_for('static', filename='js/finish-sparkle.js') }}"></script>
+</body>
+</html>

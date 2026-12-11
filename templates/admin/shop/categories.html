@@ -1,0 +1,69 @@
+{% extends "admin/shop/base.html" %}
+{% set nav = 'categories' %}
+{% block title %}系統（カテゴリ）の管理{% endblock %}
+
+{% block head %}
+  <style>
+    .catRow { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; background: #fff; border-radius: 12px; padding: 12px; box-shadow: 0 3px 10px rgba(0,0,0,0.07); margin-bottom: 10px; }
+    .catRow form { margin: 0; display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; flex: 1 1 320px; }
+    .catRow .nameBox { flex: 1 1 160px; }
+    .catRow .orderBox { flex: 0 0 90px; }
+    .catRow label.field { margin: 0 0 4px; }
+    .catCount { font-size: 12px; color: #777; flex: 0 0 auto; padding-bottom: 8px; }
+    .addCard { max-width: 640px; }
+    .addCard form { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+  </style>
+{% endblock %}
+
+{% block content %}
+  <h2 style="margin-top:0">系統（カテゴリ）の管理</h2>
+  <p class="hint" style="margin-bottom:12px">ショップ画面の売り場の名前と並び順です。商品が残っている系統は、削除できません（商品は消えません）。</p>
+
+  {% if not rows %}
+    <div class="card addCard">
+      <p style="margin:0 0 8px;font-size:14px">まだ系統がありません。まとめて作る場合は、下のボタンで、仮の6系統を作れます。</p>
+      <p class="hint">{{ provisional|join(' ／ ') }}</p>
+      <form method="post" action="{{ url_for('shop_admin.category_seed') }}" style="margin-top:10px">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn" type="submit">仮の6系統を作る</button>
+      </form>
+      <p class="hint">名前や順番は、あとからいつでも変えられます。</p>
+    </div>
+  {% endif %}
+
+  {% for r in rows %}
+    <div class="catRow">
+      <form method="post" action="{{ url_for('shop_admin.category_edit', category_id=r.category.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="nameBox">
+          <label class="field" for="name{{ r.category.id }}">名前</label>
+          <input id="name{{ r.category.id }}" type="text" name="name" maxlength="{{ max_name }}" value="{{ r.category.name }}" required>
+        </div>
+        <div class="orderBox">
+          <label class="field" for="order{{ r.category.id }}">表示順</label>
+          <input id="order{{ r.category.id }}" type="number" name="sort_order" min="0" max="9999" value="{{ r.category.sort_order }}" required>
+        </div>
+        <button class="btn small" type="submit">保存</button>
+      </form>
+      <span class="catCount">商品 {{ r.total }} 着（公開 {{ r.published }}）</span>
+      <a class="btn danger small" href="{{ url_for('shop_admin.category_delete', category_id=r.category.id) }}">削除</a>
+    </div>
+  {% endfor %}
+
+  <h2>系統を追加する</h2>
+  <div class="card addCard">
+    <form method="post" action="{{ url_for('shop_admin.category_new') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div style="flex:1 1 200px">
+        <label class="field" for="newName" style="margin-top:0">名前</label>
+        <input id="newName" type="text" name="name" maxlength="{{ max_name }}" required>
+      </div>
+      <div style="flex:0 0 100px">
+        <label class="field" for="newOrder" style="margin-top:0">表示順<span class="opt">任意</span></label>
+        <input id="newOrder" type="number" name="sort_order" min="0" max="9999">
+      </div>
+      <button class="btn" type="submit">追加</button>
+    </form>
+    <p class="hint">表示順が空なら、いちばん後ろに追加します。</p>
+  </div>
+{% endblock %}

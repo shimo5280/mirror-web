@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MirrorRoom</title>
+
+ <link rel="icon" type="image/png" sizes="48x48" href="{{ url_for('static', filename='icons/favicon48.ico') }}">
+<link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='icons/favicon32.ico') }}">
+<link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='icons/favicon16.ico') }}">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/room.css') }}?v=3">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/album-page.css') }}?v=2">
+  <!-- PC画面を舞台ごと、同じ比率で拡大・縮小する（フルスクリーン 1680×990 が基準） -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pc-stage.css') }}">
+  <script src="{{ url_for('static', filename='js/stage-scale.js') }}" data-base-w="1680" data-base-h="990"></script>
+
+</head>
+
+<body class="pcStageRoom">
+
+<!-- ミラールーム　-->
+
+  <div id="timeBg"></div>
+  
+<div id="roomCamera">
+  <!-- 背景、クローゼット、鏡、スマホ、アルバム、時計、絵をここに全部入れる -->
+
+  <!-- 背景 -->
+  <div class="bg-center">
+  <img id="roomBg"
+       src="{{ url_for('static', filename='images/backgrounds/room-bg.png') }}"
+       alt="背景">
+  </div>
+
+  <!-- クローゼットの扉 閉-->
+ <button id="closetOpenBtn" type="button">
+  <img id="closetClosed" 
+       src="{{ url_for('static', filename='images/furnitures/closet.png') }}"
+       alt="">
+ </button>
+  <!-- クローゼット本体（前面に来る） -->
+  <div id="closetArea">
+    
+    <!-- 季節ボタン -->
+  <div class="seasonBtn" id="choiceRow">
+    
+    <button id="springBtn" class="active">
+      <span class="seasonHeart">❤</span>
+      <img id="sakura" 
+           src="{{ url_for('static', filename='images/season-icons/sakura.png') }}"
+           alt="">
+    </button>
+    <button id="summerBtn">
+       <span class="seasonHeart">❤</span>
+      <img id="himawari" 
+           src="{{ url_for('static', filename='images/season-icons/himawari.png') }}"
+            alt="">
+
+    </button>
+    <button id="autumnBtn">
+       <span class="seasonHeart">❤</span>
+      <img id="momiji" 
+           src="{{ url_for('static', filename='images/season-icons/momiji.png') }}"
+           alt="">
+    </button>
+    <button id="winterBtn">
+       <span class="seasonHeart">❤</span>
+      <img id="snow" 
+           src="{{ url_for('static', filename='images/season-icons/snow.png') }}"
+           alt="">
+    </button>
+    <button id="cosplayBtn">
+       <span class="seasonHeart">❤</span>
+      <img id="cos" 
+           src="{{ url_for('static', filename='images/season-icons/cos.png') }}"
+           alt="">
+    </button>
+  </div>
+
+<div id ="closetCloseImage">
+  <img id="closetOpen" src="{{ url_for('static', filename='images/furnitures/closet-open.png') }}" 
+alt="">
+</div>
+<!-- クローゼット本体（これが背景になる） -->
+  <div id="closetImage">
+    <img id="closet-bg" src="{{ url_for('static', filename='images/backgrounds/closet-bg.png') }}"
+         alt="">
+  </div>
+ 
+
+ 
+<!-- 左側：5枠スロット -->
+  <div id="CLOTHES">
+
+  <div class="clothSlot empty" data-slot="0" type="button">
+
+    <img class="hangerIcon"
+         src="{{ url_for('static', filename='images/furnitures/hanger.png') }}"
+         alt="">
+         
+  </div>
+
+  <div class="clothSlot empty" data-slot="1" type="button">
+
+    <img class="hangerIcon"
+          src="{{ url_for('static', filename='images/furnitures/hanger.png') }}"
+         alt="">
+
+  </div>
+
+  <div class="clothSlot empty" data-slot="2" type="button">
+
+    <img class="hangerIcon"
+          src="{{ url_for('static', filename='images/furnitures/hanger.png') }}"
+         alt="">
+
+  </div>
+
+  <div class="clothSlot empty" data-slot="3" type="button">
+
+    <img class="hangerIcon"
+          src="{{ url_for('static', filename='images/furnitures/hanger.png') }}"
+         alt="">
+
+  </div>
+
+  <div class="clothSlot empty" data-slot="4" type="button">
+
+    <img class="hangerIcon"
+         src="{{ url_for('static', filename='images/furnitures/hanger.png') }}"
+         alt="">
+
+  </div>
+
+</div>
+ <!-- 中央：選択中の服確認エリア -->
+  <div id="closetOverlay">
+    <img id="selectedCloth" src="" alt="">
+    <button id="storageBtn" type="button">
+    収納
+  </button>
+  <button id="closetSelectBtn" type="button">Select</button>
+  <div id="selectDisplay">
+    <p class="selectText">もう1枚追加しますか？</p>
+    <button id="selectYesBtn" type="button">追加</button>
+    <button id="selectNoBtn" type="button">着替え</button>
+  </div>
+  <button id="closetCloseBtn" type="button">CLOSE</button>
+  </div>
+  
+</div>
+     
+<!-- 鏡 -->
+  <div id="mirrorWrap">
+    <img id="mirror-bg" src="{{ url_for('static', filename='images/furnitures/mirror-bg.png') }}"
+         alt="鏡の中">
+  </div>
+
+  <div id="mirrorVisionWrap">
+    <div id="mirrorVision">
+    <img id="mirrorInner" src="" alt="">
+    
+    <img id="frame" src="{{ url_for('static', filename='images/furnitures/frame.png') }}"
+         alt="鏡">
+    </div>
+    <button id="mirrorCloseBtn" type="button">CLOSE</button>
+  </div>
+
+  <!-- 絵画-->
+  <img id="painting" src="{{ url_for('static', filename='images/seasons/summer.png') }}"
+       alt="絵画">
+  
+  <!-- アルバム-->
+  <div id="memorialArea">
+  <img id="albumScreen" src="{{ url_for('static', filename='images/furnitures/albumscreen.png') }}" 
+        alt="">
+    <div id="memorialVision">   
+    <div id="albumPage">
+      <button id="photoBtn" type="button">
+         <img id="photoImage" src="" alt="">
+      <div id="photo1" class="photoSlot"></div>
+      </button>
+      <button id="photoBtn" type="button">
+         <img id="photoImage" src="" alt="">
+      <div id="photo2" class="photoSlot"></div>
+      </button>
+      <button id="photoBtn" type="button">
+         <img id="photoImage" src="" alt="">
+      <div id="photo3" class="photoSlot"></div>
+      </button>
+      <button id="photoBtn" type="button">
+         <img id="photoImage" src="" alt="">
+      <div id="photo4" class="photoSlot"></div>
+      </button>
+    </div>
+    </div>
+  </div>
+   <div id="memorialScreen">
+    <img id="albumInner" src="" alt="">
+    <img id="memorialFrame"
+         src="{{ url_for('static', filename='images/furnitures/memorialframe.png') }}"
+         alt="写真枠">
+  </div>
+  <button id="albumBtn">
+  <img id="album"
+       src="{{ url_for('static', filename='images/furnitures/album.png') }}"
+       alt="アルバム">
+</button>
+ <!-- スマートフォン-->     
+  <div id="phoneWrap">
+  <div id="phoneScreen">
+    <p>画面をタップしてね</p>
+  </div>
+  <button id="phoneBtn" type="button">
+  <img id="phoneFrame" src="{{ url_for('static', filename='images/furnitures/smartphone.png') }}" 
+          alt="">
+  </button>
+</div>
+
+ <!-- 掛け時計-->
+<div id="clockArea">
+  <img id="clock" src="{{ url_for('static', filename='images/furnitures/clock.png') }}"
+       alt="">
+  <div id="hourHand"></div>
+  <div id="minuteHand"></div>
+  <div id="secondHand"></div>
+  <div id="clockCenter"></div>
+</div>
+</div>
+<!-- 音 -->
+   <audio id="closetSound"
+          src="{{ url_for('static', filename='sounds/closetopen.mp3') }}">    
+   </audio>
+   <audio id="closetCloseSound" 
+          src="{{ url_for('static', filename='sounds/closetclose.mp3') }}">
+   </audio>
+   </section>
+  
+   <!-- 新ストレージ(V2)：スマホのクローゼットで入れた服を、5枠に映す（読み取り専用） -->
+   <script src="{{ url_for('static', filename='js/mirror-storage-v2.js') }}"></script>
+   <script src="{{ url_for('static', filename='js/synthesis-work-state.js') }}"></script>
+   <script src="{{ url_for('static', filename='js/room-closet-v2.js') }}"></script>
+   <script src="{{ url_for('static', filename='js/room.js') }}?v=10"></script>
+   <script src="{{ url_for('static', filename='js/dressup-effect.js') }}?v=1"></script>
+   <script src="{{ url_for('static', filename='js/season-painting.js') }}?v=1"></script>
+   <script src="{{ url_for('static', filename='js/page-restore-guard.js') }}?v=3"></script>
+   <script src="{{ url_for('static', filename='js/album-v2.js') }}?v=2"></script>
+
+</body>
+
+</html>

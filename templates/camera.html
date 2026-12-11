@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>カメラ | ミラー</title>
+<link rel="icon" type="image/png" sizes="48x48" href="{{ url_for('static', filename='icons/favicon48.ico') }}">
+<link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='icons/favicon32.ico') }}">
+<link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='icons/favicon16.ico') }}">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Playfair+Display:ital,wght@1,600&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  /* ご提示のデザイン（やさしいピンクの「FASHION MIRROR」カメラ）。
+     動き（撮影・QR・保存）に関わる id / class / data属性は、元のままです。 */
+  :root{
+    --pink:#e8508a;
+    --pink-soft:#ff7aa5;
+    --pink-pale:#ffe9ef;
+    --pink-line:#f7cfdc;
+    --ink:#2b1d22;
+    --muted:#8a7a80;
+    --radius-full:9999px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    min-height:100vh;
+    display:flex;justify-content:center;align-items:center;
+    padding:16px;
+    font-family:'Zen Maru Gothic',-apple-system,BlinkMacSystemFont,sans-serif;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    background:
+      radial-gradient(60vmax 60vmax at 8% 20%, #fddbe6 0%, transparent 60%),
+      radial-gradient(60vmax 60vmax at 95% 95%, #f9c9d9 0%, transparent 60%),
+      #f5e8ec;
+  }
+
+  #shell{
+    width:100%;max-width:412px;
+    background:linear-gradient(180deg,#ffe6ec 0%,#fff6f8 120px,#fffdfd 100%);
+    border-radius:40px;
+    box-shadow:0 20px 50px -14px rgba(232,80,138,0.28), 0 0 0 1px rgba(247,207,220,0.8);
+    display:flex;flex-direction:column;
+    overflow:hidden;
+    position:relative;
+  }
+
+  header{
+    padding:24px 22px 14px;
+    display:flex;align-items:flex-start;justify-content:space-between;
+  }
+  .header-badge{
+    display:inline-flex;align-items:center;gap:6px;
+    font-family:'Montserrat',sans-serif;
+    font-size:11px;font-weight:700;letter-spacing:.08em;
+    color:var(--pink);
+    border:1.5px solid var(--pink-line);
+    background:rgba(255,255,255,.55);
+    padding:3px 11px;border-radius:var(--radius-full);
+    margin-bottom:8px;
+  }
+  header h1{
+    font-size:21px;font-weight:900;color:var(--ink);
+    display:flex;align-items:baseline;gap:8px;
+  }
+  header h1 .script{
+    font-family:'Playfair Display',serif;font-style:italic;font-weight:600;
+    font-size:17px;color:#f0a08c;
+  }
+  header p{margin-top:10px;font-size:12px;color:var(--muted);}
+  .icon-btn{
+    width:38px;height:38px;flex-shrink:0;border-radius:50%;
+    background:#fff;color:var(--ink);
+    display:flex;align-items:center;justify-content:center;
+    text-decoration:none;font-size:15px;
+    box-shadow:0 3px 10px rgba(232,80,138,0.15);
+  }
+
+  main{flex:1;padding:6px 22px 28px;display:flex;flex-direction:column;}
+
+  .mode-tabs{
+    display:flex;padding:4px;margin-bottom:14px;
+    border-radius:var(--radius-full);
+    background:#f6e9ed;border:1.5px solid var(--pink-line);
+  }
+  .chip{
+    flex:1;display:flex;align-items:center;justify-content:center;gap:6px;
+    padding:9px 12px;border:none;border-radius:var(--radius-full);
+    background:transparent;color:var(--muted);
+    font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;
+    transition:all .2s ease;
+  }
+  .chip svg{width:15px;height:15px;}
+  .chip[data-active="true"]{
+    background:#fff;color:#d6336c;
+    box-shadow:0 3px 10px rgba(232,80,138,0.18);
+  }
+
+  .viewfinder-wrapper{
+    padding:6px;border-radius:30px;
+    background:linear-gradient(135deg,#ffe3ec,#fff4f7);
+    box-shadow:0 10px 28px -8px rgba(232,80,138,0.3), 0 0 0 1.5px #fff;
+  }
+  .viewfinder{
+    position:relative;width:100%;aspect-ratio:3/4;
+    border-radius:24px;overflow:hidden;background:#1c1217;
+    box-shadow:inset 0 0 22px rgba(0,0,0,.4);
+  }
+  .viewfinder video{
+    width:100%;height:100%;object-fit:cover;display:block;
+    transform:scaleX(var(--mirror, 1));
+  }
+  .fashion-guide{position:absolute;inset:0;pointer-events:none;opacity:.45;}
+  .fashion-guide::before{
+    content:'';position:absolute;inset:12px;
+    border:1.5px dashed rgba(255,190,215,.9);border-radius:18px;
+  }
+  .flip-btn{
+    position:absolute;top:14px;right:14px;
+    width:42px;height:42px;border-radius:50%;
+    background:rgba(255,255,255,.92);color:var(--pink);
+    border:none;cursor:pointer;z-index:5;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 4px 12px rgba(0,0,0,.2);
+    transition:transform .3s ease;
+  }
+  .flip-btn:hover{transform:rotate(180deg);}
+  .flip-btn svg{width:21px;height:21px;}
+
+  .qr-frame{
+    position:absolute;inset:16%;
+    border:3px solid var(--pink-soft);border-radius:22px;
+    box-shadow:0 0 0 999px rgba(35,15,25,.5), 0 0 20px rgba(255,122,165,.8);
+    pointer-events:none;
+  }
+  .qr-hint{
+    position:absolute;left:50%;bottom:20px;transform:translateX(-50%);
+    background:rgba(255,255,255,.95);color:var(--pink);
+    padding:8px 18px;border-radius:var(--radius-full);
+    font-size:12px;font-weight:700;white-space:nowrap;pointer-events:none;
+    box-shadow:0 6px 16px rgba(232,80,138,.25);
+  }
+  .error-state{
+    position:absolute;inset:0;display:none;
+    flex-direction:column;align-items:center;justify-content:center;
+    gap:14px;padding:24px;text-align:center;
+    background:rgba(45,20,32,.94);z-index:10;
+  }
+  .error-state.show{display:flex;}
+  .error-state p{font-size:13.5px;color:#ffd9e6;line-height:1.6;font-weight:700;}
+  .error-state button{
+    border:none;border-radius:var(--radius-full);padding:11px 24px;
+    background:linear-gradient(135deg,var(--pink),var(--pink-soft));
+    color:#fff;font-family:inherit;font-weight:700;font-size:13.5px;cursor:pointer;
+  }
+
+  /* シャッター */
+  .shutter-row{display:flex;align-items:center;justify-content:center;margin-top:20px;}
+  .shutter-btn-outer{
+    padding:5px;border-radius:50%;
+    background:linear-gradient(135deg,#ff9bbb,#ff6f9f);
+    box-shadow:0 10px 24px rgba(232,80,138,.4);
+    transition:transform .15s ease;
+  }
+  .shutter-btn-outer:active{transform:scale(.94);}
+  .shutter-btn{
+    width:68px;height:68px;border-radius:50%;
+    background:#fff;border:4px solid #fff;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;outline:none;
+  }
+  .shutter-btn::after{
+    content:'';width:100%;height:100%;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#ffc2d6 0%,#ff7aa5 55%,#e8508a 100%);
+    box-shadow:inset 0 3px 6px rgba(255,255,255,.55);
+    transition:transform .2s ease;
+  }
+  .shutter-btn:active::after{transform:scale(.9);}
+  .shutter-btn:disabled{opacity:.45;cursor:default;}
+
+  /* 撮影後 */
+  .capture-preview{
+    display:none;flex-direction:column;gap:14px;margin-top:14px;
+    animation:slideUp .3s ease;
+  }
+  @keyframes slideUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:none;}}
+  .capture-preview.show{display:flex;}
+  .preview-sticker-sheet{
+    padding:8px;border-radius:26px;
+    background:linear-gradient(135deg,#ffe3ec,#fff4f7);
+    box-shadow:0 10px 28px -8px rgba(232,80,138,.3), 0 0 0 1.5px #fff;
+  }
+  .preview-card{border-radius:20px;overflow:hidden;background:#000;}
+  .capture-preview img{width:100%;display:block;}
+
+  .type-select{
+    display:flex;gap:8px;padding:5px;
+    background:#f6e9ed;border:1.5px solid var(--pink-line);border-radius:20px;
+  }
+  .type-select button{
+    flex:1;display:flex;align-items:center;justify-content:center;gap:6px;
+    padding:11px 8px;border:none;border-radius:15px;
+    background:#fff;color:var(--muted);
+    font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;
+    box-shadow:0 2px 8px rgba(232,80,138,.1);
+  }
+  .type-select button svg{width:16px;height:16px;}
+  .type-select button[data-active="true"].person{color:#d6336c;}
+  .type-select button[data-active="true"].clothing{color:#a24bc9;}
+
+  .row-actions{display:flex;gap:10px;}
+  .row-actions button{
+    flex:1;border:none;border-radius:var(--radius-full);padding:13px 16px;
+    font-family:inherit;font-weight:700;font-size:13.5px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    transition:all .2s ease;
+  }
+  .btn-save{
+    background:linear-gradient(135deg,var(--pink),var(--pink-soft));color:#fff;
+    box-shadow:0 8px 20px rgba(232,80,138,.35);
+  }
+  .btn-save:disabled{opacity:.5;cursor:default;}
+  .btn-retake{background:#fff;color:var(--pink);border:1.5px solid var(--pink-line) !important;}
+
+  .qr-result{
+    display:none;flex-direction:column;gap:12px;margin-top:14px;
+    background:#fff;border:1.5px solid var(--pink-line);border-radius:24px;padding:16px;
+    box-shadow:0 10px 24px rgba(232,80,138,.14);
+    animation:slideUp .3s ease;
+  }
+  .qr-result.show{display:flex;}
+  .qr-result h3{font-size:13.5px;color:var(--pink);font-weight:900;}
+  .qr-result-text{
+    font-size:13.5px;line-height:1.6;word-break:break-all;
+    background:#fff6f8;border-radius:16px;padding:12px 14px;
+    border:1.5px dashed var(--pink-line);
+  }
+
+  .toast{
+    position:fixed;left:50%;bottom:30px;
+    transform:translateX(-50%) translateY(10px);
+    background:rgba(43,29,34,.92);color:#fff;
+    padding:11px 22px;border-radius:var(--radius-full);
+    font-size:13px;font-weight:700;white-space:nowrap;
+    opacity:0;pointer-events:none;transition:all .25s ease;z-index:50;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  /* 保存できたときのお知らせ：長めの文でも画面からはみ出さないよう、折り返す */
+  .toast.success{
+    background:linear-gradient(135deg,var(--pink),var(--pink-soft));
+    box-shadow:0 8px 20px rgba(232,80,138,.35);
+    white-space:normal;text-align:center;line-height:1.5;
+    width:max-content;max-width:calc(100vw - 32px);
+  }
+
+  /* 最初の選択（人物を撮影／服を撮影） */
+  .type-choice{
+    display:none;flex-direction:column;gap:12px;
+    padding:22px 18px;border-radius:30px;
+    background:linear-gradient(135deg,#ffe3ec,#fff4f7);
+    box-shadow:0 10px 28px -8px rgba(232,80,138,0.3), 0 0 0 1.5px #fff;
+    animation:slideUp .3s ease;
+  }
+  .type-choice-title{font-size:16px;font-weight:900;color:var(--ink);text-align:center;}
+  .type-choice-note{font-size:12px;color:var(--muted);text-align:center;line-height:1.6;margin-bottom:4px;}
+  .type-choice-btn{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    padding:18px 16px;border:none;border-radius:var(--radius-full);
+    background:#fff;font-family:inherit;font-size:15px;font-weight:900;cursor:pointer;
+    box-shadow:0 6px 16px rgba(232,80,138,.18);
+  }
+  .type-choice-btn svg{width:20px;height:20px;}
+  .type-choice-btn.person{color:#d6336c;}
+  .type-choice-btn.clothing{color:#a24bc9;}
+  .type-choice-btn:active{transform:scale(.97);}
+
+  /* 撮影中の種類の表示（「変える」で選び直せる） */
+  .type-badge{
+    display:none;align-items:center;justify-content:space-between;gap:8px;
+    margin-bottom:10px;padding:7px 8px 7px 16px;border-radius:var(--radius-full);
+    background:#fff;border:1.5px solid var(--pink-line);
+    font-size:13px;font-weight:900;color:#d6336c;
+  }
+  .type-badge button{
+    border:none;border-radius:var(--radius-full);padding:6px 14px;
+    background:var(--pink-pale);color:var(--pink);
+    font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;
+  }
+
+  @media (max-width:480px){
+    body{padding:0;align-items:stretch;}
+    #shell{border-radius:0;box-shadow:none;max-width:none;min-height:100vh;}
+  }
+</style>
+</head>
+<body>
+<div id="shell">
+  <header>
+    <div class="titles">
+      <div class="header-badge">★ FASHION MIRROR</div>
+      <h1>カメラ <span class="script">Studio</span></h1>
+      <p>撮影したコーディネートはストレージに保存されます</p>
+    </div>
+    <a class="icon-btn" href="/smartphone" title="ホームへ戻る" aria-label="閉じる">✕</a>
+  </header>
+
+  <main>
+    <div class="mode-tabs">
+      <button class="chip" data-action="mode" data-value="photo" data-active="true" type="button">
+        <svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+        スナップ撮影
+      </button>
+      <button class="chip" data-action="mode" data-value="qr" data-active="false" type="button">
+        <svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewBox="0 0 24 24"><rect height="7" width="7" x="3" y="3"></rect><rect height="7" width="7" x="14" y="3"></rect><rect height="7" width="7" x="14" y="14"></rect><rect height="7" width="7" x="3" y="14"></rect></svg>
+        アイテムQR読取
+      </button>
+    </div>
+
+    <!-- 最初の選択：通常のカメラでは、撮影の前に人物／服を選ぶ -->
+    <div class="type-choice" id="typeChoice">
+      <p class="type-choice-title">何を撮影しますか？</p>
+      <p class="type-choice-note">撮った写真は、選んだ種類のストレージに自動で保存されます</p>
+      <button class="type-choice-btn person" data-action="choose-type" data-value="person" type="button">
+        <svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+        人物を撮影
+      </button>
+      <button class="type-choice-btn clothing" data-action="choose-type" data-value="clothing" type="button">
+        <svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewBox="0 0 24 24"><path d="M20.38 3.46L16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"></path></svg>
+        服を撮影
+      </button>
+    </div>
+
+    <div class="type-badge" id="typeBadge">
+      <span id="typeBadgeText"></span>
+      <button type="button" id="typeChangeBtn">変える</button>
+    </div>
+
+    <div class="viewfinder-wrapper" id="viewfinderWrapper">
+      <div class="viewfinder" id="viewfinder">
+        <video id="cameraVideo" autoplay playsinline muted></video>
+        <div class="fashion-guide" aria-hidden="true"></div>
+
+        <button class="flip-btn" id="flipCameraBtn" type="button" title="カメラを切り替え" aria-label="カメラを切り替え">
+          <svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"></path><polyline points="21 3 21 9 15 9"></polyline></svg>
+        </button>
+
+        <div class="qr-frame" id="qrFrame" style="display:none;"></div>
+        <div class="qr-hint" id="qrHint" style="display:none;">QRコードを枠の中に映してください</div>
+
+        <div class="error-state" id="cameraErrorState">
+          <p id="cameraErrorText">カメラを使用できませんでした。</p>
+          <button type="button" id="cameraRetryBtn">もう一度試す</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="shutter-row" id="shutterRow">
+      <div class="shutter-btn-outer">
+        <button class="shutter-btn" id="shutterBtn" type="button" aria-label="撮影"></button>
+      </div>
+    </div>
+
+    <div class="capture-preview" id="capturePreview">
+      <div class="preview-sticker-sheet">
+        <div class="preview-card">
+          <img id="capturedImg" alt="撮影した写真のプレビュー">
+        </div>
+      </div>
+      <!-- 「OK」を押したあとに出る、保存先の選択（選ぶと同時に保存する） -->
+      <div class="type-select" id="typeSelectRow" style="display:none;">
+        <button class="person" data-action="save-as" data-value="person" data-active="true" type="button">
+          <svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+          人物として保存
+        </button>
+        <button class="clothing" data-action="save-as" data-value="clothing" data-active="true" type="button">
+          <svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewBox="0 0 24 24"><path d="M20.38 3.46L16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"></path></svg>
+          服として保存
+        </button>
+      </div>
+      <div class="row-actions">
+        <button class="btn-retake" id="retakeBtn" type="button">撮り直す</button>
+        <button class="btn-save" id="saveCapturedBtn" type="button">OK</button>
+      </div>
+    </div>
+
+    <div class="qr-result" id="qrResultPanel">
+      <h3>読み取った内容</h3>
+      <div class="qr-result-text" id="qrResultText"></div>
+      <div class="row-actions">
+        <button class="btn-retake" id="qrRescanBtn" type="button">もう一度読み取る</button>
+        <button class="btn-save" id="qrOpenBtn" type="button" style="display:none;">開く</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<!-- 新ストレージ(MirrorStorageV2)：人物／服を種類ごとに登録する -->
+<script src="{{ url_for('static', filename='js/mirror-storage-v2.js') }}"></script>
+<!-- QRコードのデコード（外部CDNに依存させないよう同梱） -->
+<script src="{{ url_for('static', filename='js/jsQR.js') }}"></script>
+<!-- 30分ルールの共通部品（camera.js より前に読み込む） -->
+<script src="{{ url_for('static', filename='js/synthesis-work-state.js') }}"></script>
+<script src="{{ url_for('static', filename='js/camera.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/page-restore-guard.js') }}?v=1"></script>
+</body>
+</html>

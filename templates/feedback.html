@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>お問い合わせ・アンケート - Mirror</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/feedback.css') }}">
+</head>
+<body class="fbBody">
+  <main class="fbCard" id="fbRoot"
+        data-nonce="{{ nonce }}"
+        data-submit-url="{{ url_for('feedback.submit') }}"
+        data-answered-before="{{ 1 if answered_before else 0 }}"
+        data-max-detail="{{ max_detail }}"
+        data-max-body="{{ max_body }}">
+
+    <p class="fbTitle">お問い合わせ・アンケート</p>
+
+    <!-- ① 最初の画面 -->
+    <section class="fbStage" id="stageStart">
+      <p class="fbLead">ミラーをよりよくするために、短いアンケート（8問・選ぶだけ）へのご協力をお願いしています。<br>答えなくても、お問い合わせはできます。</p>
+      {% if answered_before %}
+        <p class="fbNote">アンケートは回答済みです。もう一度答えなくても大丈夫です。</p>
+      {% endif %}
+      <button type="button" class="fbBtn" id="btnStartSurvey">{% if answered_before %}アンケートに再回答する{% else %}アンケートに回答する{% endif %}</button>
+      <button type="button" class="fbBtn fbBtnSub" id="btnSkipSurvey">{% if answered_before %}アンケートは省略してお問い合わせへ{% else %}アンケートを省略する{% endif %}</button>
+      <p class="fbBack"><a href="{{ url_for('smartphone') }}">もどる</a></p>
+    </section>
+
+    <!-- ② アンケート -->
+    <section class="fbStage" id="stageSurvey" hidden>
+      <p class="fbLead">あてはまるものを選んでください。（答えたくない質問は、そのままで大丈夫です）</p>
+      <p class="fbProgress" id="surveyProgress">0 / {{ questions|length }} 問に回答</p>
+
+      {% for q in questions %}
+      <fieldset class="fbQuestion" data-q="{{ q.no }}">
+        <legend>Q{{ q.no }}. {{ q.text }}</legend>
+        {% for key, label in q.options %}
+        <label class="fbOption{% if key == 'bug' %} fbOptionBug{% endif %}">
+          <input type="radio" name="q{{ q.no }}" value="{{ key }}">
+          <span>{{ label }}</span>
+        </label>
+        {% endfor %}
+        <div class="fbDetail" hidden>
+          <label for="detail{{ q.no }}">どんな不具合でしたか？（任意・{{ max_detail }}文字まで）</label>
+          <textarea id="detail{{ q.no }}" maxlength="{{ max_detail }}" rows="3" placeholder="例：ボタンを押しても反応しなかった"></textarea>
+        </div>
+      </fieldset>
+      {% endfor %}
+
+      <p class="fbError" id="surveyError" role="alert" hidden></p>
+      <button type="button" class="fbBtn" id="btnSurveyToInquiry">回答して、お問い合わせへ進む</button>
+      <button type="button" class="fbBtn fbBtnSub" id="btnSurveyOnly">アンケートだけ送信する</button>
+      <button type="button" class="fbBtn fbBtnText" id="btnSurveyCancel">アンケートをやめて、お問い合わせへ（回答は送信されません）</button>
+    </section>
+
+    <!-- ③ お問い合わせ -->
+    <section class="fbStage" id="stageInquiry" hidden>
+      <p class="fbLead" id="inquiryLead"></p>
+
+      <label class="fbLabel" for="inqCategory">お問い合わせの種類</label>
+      <select id="inqCategory">
+        <option value="">選んでください</option>
+        {% for key, label in categories %}
+        <option value="{{ key }}">{{ label }}</option>
+        {% endfor %}
+      </select>
+
+      <label class="fbLabel" for="inqBody">内容（{{ max_body }}文字まで）</label>
+      <textarea id="inqBody" maxlength="{{ max_body }}" rows="7" placeholder="できるだけ具体的に書いてください。（どの画面で、何をしたら、どうなったか）"></textarea>
+      <p class="fbHint">お名前・電話番号・住所などの個人情報や、他の方が写った写真の内容は書かないでください。画像は添付できません。</p>
+
+      <label class="fbCheck">
+        <input type="checkbox" id="inqReply">
+        <span>返信がほしい（会員登録のメールアドレスに返信します）</span>
+      </label>
+
+      <p class="fbError" id="inquiryError" role="alert" hidden></p>
+      <button type="button" class="fbBtn" id="btnSend">送信する</button>
+      <button type="button" class="fbBtn fbBtnText" id="btnInquiryBack">もどる</button>
+    </section>
+
+    <!-- ④ 送信完了 -->
+    <section class="fbStage" id="stageDone" hidden>
+      <p class="fbDoneMark">✓</p>
+      <p class="fbDoneText" id="doneText">送信しました。ご協力ありがとうございます。</p>
+      <p class="fbBack"><a href="{{ url_for('smartphone') }}">ミラーにもどる</a></p>
+    </section>
+
+  </main>
+  <script src="{{ url_for('static', filename='js/feedback.js') }}"></script>
+</body>
+</html>

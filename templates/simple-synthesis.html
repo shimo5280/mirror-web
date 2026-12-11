@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Mirror</title>
+<link rel="icon" type="image/png" sizes="48x48" href="{{ url_for('static', filename='icons/favicon48.ico') }}">
+<link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='icons/favicon32.ico') }}">
+<link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='icons/favicon16.ico') }}">
+
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/simple-synthesis.css') }}">
+</head>
+
+<body>
+<div class="container">
+  <div class="app">
+      <!-- 新規追加：スマートフォンのホーム画面へ戻るボタン -->
+    <button type="button" id="homeBtn" aria-label="ホームへ戻る">🏠</button>
+
+    <p class="eyebrow">MIRROR</p>
+
+    <div class="chatArea">
+
+      <!-- 選択画面（未使用） -->
+      <div id="selectArea"></div>
+
+      <!-- 合成画面 -->
+      <div id="synthesisArea">
+
+        <p class="synth-title">着せ合わせ検証</p>
+
+        <!-- 最初の一回だけ触る想定：画像取得（ルナのストレージ／カメラ） -->
+        <section class="ctrl-block load-block">
+          <h2>画像を読み込む</h2>
+          <div class="file-row">
+            <span class="tag tag-person">人物</span>
+            <div class="file-actions">
+              <button type="button" class="file-btn" id="personLunaBtn">
+               <img class="fileImage" src="{{ url_for('static', filename='images/calot.png') }}" alt="服2">  ルナ
+              </button>
+              <button type="button" class="file-btn" id="personCameraBtn">
+                <img class="cameraImage" src="{{ url_for('static', filename='images/camera-icon.png') }}" alt="カメラ"> カメラ
+              </button>
+            </div>
+            <span class="acquireCheck" id="personAcquireCheck">✓</span>
+          </div>
+          <div class="file-row">
+            <span class="tag tag-cloth">服</span>
+            <div class="file-actions">
+              <button type="button" class="file-btn" id="clothLunaBtn">
+                 <img class="fileImage"
+                  src="{{ url_for('static', filename='images/calot.png') }}" alt="服2">ルナ
+              </button>
+            </div>
+            <span class="acquireCheck" id="clothAcquireCheck">✓</span>
+          </div>
+          <!-- 服は「人物OK」のあとで選べる（人物 → 服 → 完成の順に進むため） -->
+          <p class="cloth-lock-note" id="clothLockNote">服は「人物OK」のあとで選べるよ</p>
+          <!-- 旧：確定OK（合成画面の上に重なってしまうため使わない。OKは下の「人物OK」「服OK」） -->
+          <button type="button" id="confirmBtn" hidden disabled>OK</button>
+
+        </section>
+
+        <!-- ここから下は常に画面上部に固定：結果を見ながら操作できる -->
+        <div class="pinned">
+
+          <div class="stage-panel">
+            <div id="stageWrap">
+              <canvas id="stage" width="346" height="360"></canvas>
+              <!-- 新規追加：服専用canvas。#stage(人物)の上に重ねる -->
+              <canvas id="stageCloth" width="346" height="360"></canvas>
+            </div>
+            <p class="stage-hint">1本指で移動・2本指（またはホイール）で拡大縮小</p>
+
+            <!-- 新規追加：SAVE後の完成プレビュー -->
+            <div id="finalPreviewWrap">
+              <img id="finalPreviewImg" alt="完成プレビュー">
+              <!-- 完成プレビューを囲むバラの枠（シンプル合成は白）。表示だけで、保存する写真には付けない -->
+              <img class="finalPreviewFrame" src="{{ url_for('static', filename='images/frames/simple-frame.png') }}" alt="" aria-hidden="true">
+            </div>
+          </div>
+
+          <!-- 段階の操作：人物を合わせて「人物OK」→ 服を合わせて「服OK」→ 完成（自動で真ん中・固定）。
+               「戻る」で一つ前の段階へ。OKは、その段階の画像が入ってから出る -->
+          <div class="layer-switch step-row" role="group" aria-label="合成の段階">
+            <button type="button" class="layer-btn step-back-btn" id="stepBackBtn" hidden>戻る</button>
+            <button type="button" class="layer-btn active step-ok-btn" id="stepOkBtn" hidden>
+              <span class="dot dot-person" id="stepOkDot"></span><span id="stepOkLabel">人物OK</span>
+            </button>
+          </div>
+          <p class="step-hint" id="stepHint" aria-live="polite"></p>
+
+          <section class="ctrl-block pin-scale">
+            <div class="slider-row">
+              <label for="scaleSlider">大きさ（縦横同時）</label>
+              <div class="slider-line">
+                <button type="button" class="step-btn" data-target="scale" data-dir="-1">−</button>
+                <input type="range" id="scaleSlider" min="10" max="300" value="100">
+                <button type="button" class="step-btn" data-target="scale" data-dir="1">＋</button>
+                <span class="val" id="scaleValue">100%</span>
+              </div>
+            </div>
+          </section>
+
+        </div>
+        <!-- /.pinned -->
+
+        <!-- 残りは通常スクロール：たまに触るだけの項目 -->
+        <div class="scroll-tail">
+
+          <section class="ctrl-block">
+            <button type="button" class="adv-toggle" id="advToggle" aria-expanded="false" aria-controls="advBody">
+              幅・高さを個別に調整
+              <span class="chev">▾</span>
+            </button>
+            <div class="adv-body" id="advBody">
+              <div class="adv-body-inner">
+                <div class="slider-row">
+                  <label for="widthSlider">幅だけ調整</label>
+                  <div class="slider-line">
+                    <input type="range" id="widthSlider" min="10" max="300" value="100">
+                    <span class="val" id="widthValue">100%</span>
+                  </div>
+                </div>
+                <div class="slider-row">
+                  <label for="heightSlider">高さだけ調整</label>
+                  <div class="slider-line">
+                    <input type="range" id="heightSlider" min="10" max="300" value="100">
+                    <span class="val" id="heightValue">100%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <button type="button" id="resetBtn" class="reset-btn">Reset（最初の状態に戻す）</button>
+
+          <!-- 合成済みストレージへの保存（OK後だけ出す） -->
+          <button type="button" id="saveBtn" class="reset-btn saveBtn" style="display:none;" disabled>SAVE（合成済みとして保存）</button>
+          <p id="saveStatusMessage" class="saveStatusMessage"></p>
+
+          <section class="ctrl-block note">
+            <p>※ 拡大縮小は、画像自身の中心を基準に行われます。ドラッグで中心を合わせてから大きさを調整すると位置がずれにくくなります。</p>
+            <p>※ 画像は一定以上 Canvas 外に出せないよう自動的に制限されます。</p>
+          </section>
+
+        </div>
+        <!-- /.scroll-tail -->
+
+      </div>
+      <!-- /#synthesisArea -->
+
+    </div>
+  </div>
+</div>
+
+<!-- 新ストレージ MirrorStorageV2：人物・服の取得と、完成画像(composite)の保存 -->
+<script src="{{ url_for('static', filename='js/mirror-storage-v2.js') }}"></script>
+<script src="{{ url_for('static', filename='js/mirror-storage-v2-synthesis-bridge.js') }}"></script>
+<script src="{{ url_for('static', filename='js/synthesis-work-state.js') }}"></script>
+<script src="{{ url_for('static', filename='js/simple-synthesis.js') }}?v=2"></script>
+<!-- 完成したとき、バラの枠のまわりにキラキラを出す（鏡と同じ見た目） -->
+<script src="{{ url_for('static', filename='js/finish-sparkle.js') }}"></script>
+
+</body>
+</html>

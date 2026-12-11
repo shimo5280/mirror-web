@@ -1,0 +1,542 @@
+/* =========================================================
+   スマホのクローゼット（/smartphone-closet）
+   部屋（/mirror）のクローゼットの見た目（開いたクローゼット・奥の背景・
+   左の5枠のハンガー・季節ボタン・ボタンの色）に合わせ、スマホの縦画面に並べ直したもの。
+   ========================================================= */
+
+:root {
+  /* 画面の幅（スマホ幅。PCで開いたときも、スマホの幅で中央に表示する） */
+  --phone-w: min(100vw, 430px);
+  /* 開いたクローゼットの大きさと位置（closet-open.png は 2:3） */
+  --closet-w: calc(var(--phone-w) * 0.7);
+  --closet-h: calc(var(--closet-w) * 1.5);
+  --closet-left: calc(var(--phone-w) * 0.26);
+  --closet-top: calc(92px + env(safe-area-inset-top));
+  /* 左の5枠 */
+  --slot-w: calc(var(--phone-w) * 0.17);
+  --slot-gap: 12px;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  overflow: hidden;
+  font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  background: #f3dde4;
+}
+
+/* 背景 */
+.phone-container {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+
+#phoneRoomBg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* クローゼットの領域（スマホ幅で中央） */
+#phone-closetArea {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 47%;
+  width: var(--phone-w);
+  transform: translateX(-50%);
+  z-index: 10;
+
+}
+
+/* 季節ボタン（上に横並び） */
+#phone-choiceRow {
+  position: absolute;
+  top: 178px;
+  left: 412px;
+  
+  display: flex;
+  flex-flow: column;
+  justify-content: center;
+  gap: 10px;
+  z-index: 30;
+}
+
+.phone-seasonBtn button {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  border: 2px solid rgba(192, 169, 169, 0.8);
+  
+  cursor: pointer;
+  padding: 4px;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.phone-seasonBtn button img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.phone-seasonBtn button.active {
+  background: rgba(247, 197, 239, 0.85);
+  border-color: rgba(236, 120, 236, 0.9);
+  transform: translateY(-2px);
+}
+
+#phone-springBtn {
+  background: rgba(247, 197, 239, 0.75);
+  
+}
+
+#sakura {
+  width: 42px;
+  height: 38px;
+}
+
+#phone-summerBtn {
+ 
+  background: rgba(238, 222, 118, 0.75);
+}
+
+#himawari {
+  width: 42px;
+  height: 46px;
+}
+
+#phone-autumnBtn {
+ 
+  background: rgba(248, 191, 49, 0.75);
+}
+
+#momiji {
+  width: 38px;
+  height: 38px;
+}
+
+#snow {
+  width: 38px;
+  height: 38px;
+}
+
+#phone-cosplayBtn {
+
+  padding: 2px;
+  background: rgba(235, 125, 125, 0.25);
+}
+
+#cos {
+  width: 42px;
+  height: 38px;
+}
+.phone-seasonBtn button:focus-visible,
+.phone-clothSlot:focus-visible {
+  outline: 3px solid rgba(217, 79, 125, 0.9);
+  outline-offset: 2px;
+}
+ 
+#leftArrow {
+  position: absolute;
+  top:258px;
+  right: -78px;
+  z-index: 50;
+}
+
+  #leftArrow img {
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+    display: block;
+  }
+
+  .leftArrowText {
+    position: absolute;
+    top: 224px;
+    right: -122px;
+    font-size: 16px;
+    writing-mode: vertical-rl;
+    z-index: 50;
+    background: rgba(240, 183, 206, 0.486);
+    border-radius: 8px;
+    border: 2px solid #f5eaeb;
+  }
+    
+/* 開いたクローゼット（枠） */
+#phone-closetOpen {
+  position: absolute;
+  top: 66px;
+  left: -18px;
+  width: 580px;
+  height: 720px;
+  object-fit: contain;
+  z-index: 20;
+  pointer-events: none;
+}
+
+/* クローゼットの奥（枠の内側に見える背景） */
+#phone-closetImage {
+  position: absolute;
+  top: 158px;
+  left: 84px;
+  width: 312px;
+  height: 500px;
+  overflow: hidden;
+  z-index: 10;
+}
+
+#phone-closet-bg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* 中央：選んでいる服の表示 */
+#phone-closetOverlay {
+  position: absolute;
+  top: 258px;
+  left: 132px;
+  width: 180px;
+  height: 220px;
+  z-index: 25;
+  pointer-events: none;
+}
+
+#phone-selectedCloth {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: none;
+}
+
+#phone-selectedCloth.show {
+  display: block;
+}
+
+/* 左：5枠のハンガー */
+#phone-CLOTHES {
+  position: absolute;
+  top: 168px;
+  left: 68px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--slot-gap);
+  z-index: 40;
+}
+
+.phone-clothSlot {
+  position: relative;
+  width: var(--slot-w);
+  height: calc((var(--closet-h) - var(--slot-gap) * 4) / 5);
+  max-height: 84px;
+  border-radius: 16px;
+  border: 3px solid rgba(236, 120, 236, 0.7);
+  background: rgba(240, 140, 230, 0.582);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.phone-clothSlot.filled {
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.phone-clothSlot.selected {
+  border-color: rgba(217, 79, 125, 1);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.9);
+}
+
+.phone-hangerIcon {
+  width: 60%;
+  height: auto;
+  display: block;
+}
+
+.phone-slotClothImg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* 下のボタン（画像選択・SAVE・GO） */
+#phone-selectFileBtn,
+#phone-saveClothBtn,
+#phone-goBtn {
+  position: fixed;
+  top: 780px;
+  height: 48px;
+  z-index: 60;
+  cursor: pointer;
+  font-size: 15px;
+}
+
+#phone-selectFileBtn {
+  left: calc(50% - var(--phone-w) / 2 + var(--phone-w) * 0.06);
+  width: calc(var(--phone-w) * 0.27);
+  color: rgba(255, 255, 255, 0.95);
+  background: rgba(233, 103, 190, 0.75);
+  border: 2px solid rgba(231, 121, 198, 0.8);
+  border-radius: 24px;
+}
+
+#phone-saveClothBtn {
+  left: calc(50% - var(--phone-w) * 0.14);
+  width: calc(var(--phone-w) * 0.28);
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 17px;
+  font-weight: 700;
+  color: rgb(32, 15, 187);
+  background: rgba(106, 218, 106, 0.75);
+  border: 2px solid rgba(192, 169, 169, 0.8);
+  border-radius: 24px;
+  opacity: 0.5;
+}
+
+#phone-saveClothBtn.ready {
+  opacity: 1;
+}
+
+#phone-goBtn {
+  right: calc(50% - var(--phone-w) / 2 + var(--phone-w) * 0.06);
+  width: calc(var(--phone-w) * 0.24);
+  font-weight: 700;
+  color: rgb(5, 5, 175);
+  background: rgba(127, 161, 226, 0.6);
+  border: 2px solid rgb(139, 139, 243);
+  border-radius: 24px;
+}
+
+/* お知らせ（保存した・エラーなど） */
+#phone-closetStatus {
+  position: fixed;
+  left: 50%;
+  bottom: calc(78px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: calc(var(--phone-w) - 32px);
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #6b4b5a;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  z-index: 70;
+}
+
+#phone-closetStatus:empty {
+  display: none;
+}
+
+#phone-closetStatus.error {
+  color: #b3263e;
+  background: rgba(255, 240, 243, 0.96);
+}
+
+/* 服を選ぶ画面（ストレージの「服」の画像） */
+#phone-clothPicker {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(60, 30, 45, 0.45);
+}
+
+#phone-clothPicker.open {
+  display: flex;
+}
+
+.phone-pickerSheet {
+  width: var(--phone-w);
+  max-height: 78vh;
+  max-height: 78dvh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 16px calc(16px + env(safe-area-inset-bottom));
+  border-radius: 22px 22px 0 0;
+  background: #fff7fa;
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.18);
+}
+
+.phone-pickerTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #d94f7d;
+}
+
+.phone-pickerGrid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.phone-pickerItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border: 2px solid #f2c6d6;
+  border-radius: 14px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.phone-pickerItem.current {
+  border-color: #d94f7d;
+}
+
+.phone-pickerItem img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  display: block;
+}
+
+.phone-pickerItem span {
+  font-size: 11px;
+  color: #6b4b5a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phone-pickerEmpty {
+  grid-column: 1 / -1;
+  margin: 8px 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #6b4b5a;
+}
+
+.phone-pickerActions {
+  display: flex;
+  gap: 10px;
+}
+
+.phone-pickerActions button {
+  flex: 1;
+  height: 44px;
+  border-radius: 22px;
+  border: 2px solid #f2c6d6;
+  background: #fff;
+  color: #6b4b5a;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.phone-pickerActions .phone-pickerClear {
+  color: #b3263e;
+}
+
+@media (max-width: 768px) {
+ 
+  #phone-closetOpen {
+    top: 92px;
+    left: -2px;
+    width: 680px;
+    height: 860px;
+    
+  }
+  #phone-closetImage {
+   top: 114px;
+   left: 78px;
+   width: 280px;
+   height: 480px;
+  }
+  #phone-choiceRow {
+    left: 334px;
+    top: 128px;
+  }
+  #phone-CLOTHES {
+    top: 128px;
+    left: 12px;
+
+  }
+  #phone-closetOpen {
+    width: 540px;
+    height: 680px;
+    left: -64px;
+    top: 28px;
+  }
+#leftArrow  {
+  top: 78px;
+  right: 38px;
+   transform: rotate(-90deg);  /* 左向き → 下向き(反時計回りに90度) */ 
+}
+#phone-closetOverlay {
+  top: 224px;
+  left: 96px;
+}
+.leftArrowText {
+  top: 38px;
+  right: 64px;
+  writing-mode: horizontal-tb;   /* 横書き */
+  direction: ltr;                /* 左から右へ */
+  unicode-bidi: normal;
+  text-orientation: mixed;
+  text-align: left;
+  letter-spacing: normal;
+  transform: none;
+}
+#phone-selectFileBtn,
+#phone-saveClothBtn,
+#phone-goBtn {
+  top: auto;      /* 上からの位置（780px）を外して、下からの位置で置く。高さの低いスマホでもボタンが画面に入る */
+  bottom: 24px;
+}
+/* ▼ クローゼット全体を、少し下げて、横幅を画面に合わせる（枠・5枠・季節ボタン・矢印と文字が、いっしょに動く） */
+#phone-closetArea {
+  top: 48px;                 /* 下げる量。大きくするほど下がる */
+  /* 開いたクローゼットの絵（左の扉〜右の扉）が、画面の左右に8pxずつ余白を残して収まるようにした。
+     絵は右に寄っているぶん（11.5px）を左に戻して、画面の中央にそろえる。
+     （元は left: calc(50% + 8px); scale(1.04)。そのときは右の扉が約33px画面からはみ出していた） */
+  width: 390px;
+  --slot-w: calc(390px * 0.17);
+  --closet-h: calc(390px * 0.7 * 1.5);
+  left: calc(50% - 10.75px);
+  transform: translateX(-50%) scale(0.935);   /* 1.00 で元の大きさ */
+  transform-origin: top center;
+}
+}
+
+/* =========================================================
+   小さいスマホ用（幅380px以下：Galaxy S8 や iPhone SE など）
+   390px（iPhone 14）用に作った配置を、そのままの比率で少し縮める。
+   縮めるのは「クローゼット本体（枠・5枠・季節ボタン・矢印と文字）」だけ。
+   下の3つのボタン（画像選択・SAVE・GO）は画面の幅に合わせて
+   もともと伸び縮みするので、ここでは触らない。
+   ※ 必ずファイルの一番下に書く（後ろに書いたほうが勝つため）
+   ========================================================= */
+@media (max-width: 380px) {
+  #phone-closetArea {
+    /* 390px幅の画面で作った配置を、幅390pxの箱の中に置いて、中央から縮める */
+    width: 390px;
+    /* 画面に左右の余白を残して収まり、下のボタンにも重ならない大きさ（元は scale(0.92)） */
+    left: calc(50% - 10px);
+    transform: translateX(-50%) scale(0.88);
+    transform-origin: top center;
+    /* 5枠の大きさは、390px幅のときと同じ比率にそろえる */
+    --slot-w: calc(390px * 0.17);
+    --closet-h: calc(390px * 0.7 * 1.5);
+  }
+}

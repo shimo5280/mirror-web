@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ja">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>案内所</title>
+        <!-- スマホ幅（768px以下。疑似スマホと同じ基準）で開かれたら、スマホ用の画面へ移る。
+             合成などから「選びに来た」ときの情報（?target=… &return=…）は、そのまま引き継ぐ。
+             replace なので、戻るボタンで行ったり来たりしない。 -->
+        <script>
+          (function () {
+            try {
+              if (window.innerWidth <= 768) {
+                window.location.replace("{{ url_for('mobile_storage_place') }}" + window.location.search + window.location.hash);
+              }
+            } catch (e) { /* 移れなくても、PC用の画面はそのまま使える */ }
+          })();
+        </script>
+   <link rel="icon" type="image/png" sizes="48x48" href="{{ url_for('static', filename='icons/favicon48.ico') }}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='icons/favicon32.ico') }}">
+  <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='icons/favicon16.ico') }}">
+
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/storage-place.css') }}">
+        <!-- PC画面を舞台ごと、同じ比率で拡大・縮小する（フルスクリーン 1680×990 が基準） -->
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/pc-stage.css') }}">
+        <script src="{{ url_for('static', filename='js/stage-scale.js') }}" data-base-w="1680" data-base-h="990"></script>
+    </head>
+    <body class="pcStageStorage">
+
+<!-- 疑似スマホのホーム画面へ戻るボタン（合成写真の🏠と同じ見た目）。
+     画面全体を縮める枠（#storageApp）の外に置き、スマホでも小さくならないようにする -->
+<a id="homeBtn" href="/smartphone" aria-label="ホームへ戻る" title="ホームへ戻る">🏠</a>
+
+<!-- 「案内」（スマホ用と同じ。🏠の左に置く）。押すと、利用規約・Q&A・お問い合わせなどの案内が開く -->
+<button id="lunaGuideOpenBtn" type="button" aria-haspopup="dialog" aria-controls="lunaGuide">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.5"/></svg>
+  案内
+</button>
+
+<!-- 新規追加：全体をまとめて縮小できるようにするためのラップ枠 -->
+<div id="storageApp">
+
+<div class="storageWrap">
+    <img class="storage-bg" src="{{ url_for('static', filename='images/backgrounds/storage-bg.png') }}" alt="保管場所の背景画像">
+</div>
+ <div id="storageCategoryTabs">
+    <button class="categoryTabBtn active" data-category="material" type="button">素材</button>
+    <button class="categoryTabBtn" data-category="composed" type="button">合成済み</button>
+    <button class="categoryTabBtn" data-category="album" type="button">アルバム</button>
+  </div>
+
+  <!-- 素材タブの追加ボタン：人物と服を別々に追加する（並びは storage-place.css の #materialAddBtns） -->
+  <input id="personAddInput" type="file" accept="image/*" style="display:none;">
+  <input id="clothesAddInput" type="file" accept="image/*" style="display:none;">
+  <div id="materialAddBtns">
+    <button id="personAddBtn" type="button" style="display:none;">＋ 人物を追加</button>
+    <button id="clothesAddBtn" type="button" style="display:none;">＋ 服・素材を追加</button>
+  </div>
+
+ <div id="ClothesCollection">
+
+  <button class="storageSlot empty" data-slot="0" type="button">
+   <div id="ClothessellectBtn">
+    <span class="storageSelectedLabel">選択中</span>
+   </div>
+  </button>
+
+  <button class="storageSlot empty" data-slot="1" type="button">
+    <div id="ClothessellectBtn">
+       <span class="storageSelectedLabel">選択中</span>
+    </div>
+  </button>
+
+  <button class="storageSlot empty" data-slot="2" type="button">
+    <div id="ClothessellectBtn">
+     <span class="storageSelectedLabel">選択中</span> 
+    </div>
+  </button>
+
+  <button class="storageSlot empty" data-slot="3" type="button">
+     <div id="ClothessellectBtn">
+        <span class="storageSelectedLabel">選択中</span>
+   </div>
+  </button>
+
+  </div>
+
+  <div id="ClothesPager" style="display:none;">
+    <button class="pagerBtn" id="clothesPrevBtn" type="button" aria-label="前へ">◀</button>
+    <span class="pagerLabel" id="clothesPageLabel">1 / 1</span>
+    <button class="pagerBtn" id="clothesNextBtn" type="button" aria-label="次へ">▶</button>
+    <!-- 選択中の画像を削除する（選択中だけ表示） -->
+    <button id="lunaDeleteBtn" type="button" style="visibility:hidden;">削除</button>
+  </div>
+
+  <button id="lunaConfirmPickBtn" type="button" style="display:none;" disabled>
+    この画像をルナに持っていってもらう
+  </button>
+<div class="explanation-character">
+    <img class="character-image" src="{{ url_for('static', filename='images/calot.png') }}" alt="ルナ">
+
+    <div class="luna-speech">
+      画像を預けたり選んだり…<br>
+      ここの案内はわたしにおまかせ！
+    </div>
+
+
+    <div class="luna-nameplate">ルナ</div>
+</div>
+<div id="explanation">
+    <h1>保管説明</h1>
+    <p>保管場所は、あなたのアイテムを安全に保管するためのスペースです。ここでは、アイテムを整理し、必要なときにすぐにアクセスできるようにすることができます。</p>
+</div>
+
+</div>
+<!-- /#storageApp -->
+
+{# 「案内」で開く画面（スマホ用と共通：templates/_luna_guide.html）。画面全体を縮める枠の外に置き、文字が小さくならないようにする #}
+{% include "_luna_guide.html" %}
+
+      <script src="{{ url_for('static', filename='js/page-restore-guard.js') }}?v=1"></script>
+</body>
+
+    <!-- 裏側の新ストレージ MirrorStorageV2（画像の実データはすべてこちらが持つ） -->
+    <script src="{{ url_for('static', filename='js/mirror-storage-v2.js') }}"></script>
+    <!-- ルナの保管庫画面と共通ストレージをつなぐ処理 -->
+    <script src="{{ url_for('static', filename='js/storage-place.js') }}"></script>
+</html>

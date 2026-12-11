@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ルナの案内所 - Mirror</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='auth/auth.css') }}">
+</head>
+<body class="authBody onboardingBody">
+
+  {% if view == "already_agreed" %}
+  <!-- 新規追加：同意済みユーザーが案内所を開いたときだけ、
+       右上に規約類へのリンクを常時表示する -->
+  <div class="legalLinksBar">
+    <a href="{{ url_for('auth.terms') }}" target="_blank" rel="noopener">利用規約</a>
+    <a href="{{ url_for('auth.privacy') }}" target="_blank" rel="noopener">プライバシーポリシー</a>
+  </div>
+  {% endif %}
+
+  <div class="authCard onboardingCard">
+    <img class="onboardingLuna" src="{{ url_for('static', filename='images/calot.png') }}" alt="ルナ">
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        {% for m in messages %}
+          <div class="authFlash">{{ m }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {% if view == "already_agreed" %}
+
+      <p class="authTitle">ルナの案内所</p>
+      <p class="onboardingMessage">案内と規約の同意は、すでに完了しています。</p>
+      <a class="authSubmit onboardingLinkBtn" href="{{ url_for('smartphone') }}">スマホ画面へ戻る</a>
+
+      <!-- アカウント管理（登録メールアドレスの確認・パスワード変更・退会） -->
+      <div class="authSwitch" style="margin-top:18px; text-align:left;">
+        <p class="authTitle" style="font-size:15px; margin:0 0 6px;">アカウント管理</p>
+        <p class="onboardingMessage" style="margin:0 0 6px;">登録メールアドレス：<br><strong style="word-break:break-all;">{{ current_user.email }}</strong></p>
+        <p style="margin:0 0 4px;"><a href="{{ url_for('account.change_password') }}">パスワードを変更する</a></p>
+        <p style="margin:0 0 4px;"><a href="{{ url_for('account.withdraw') }}">退会する</a></p>
+        <p style="margin:0;"><a href="{{ url_for('handoff') }}">アプリへの引き継ぎファイルを作る</a></p>
+        {# 有料版へ移行する：有料版が完成するまでは表示しない（環境変数 PAID_APP_URL を入れると表示される） #}
+        {% if paid_app_url %}
+        <p style="margin:4px 0 0;"><a href="{{ paid_app_url }}" target="_blank" rel="noopener">有料版へ移行する</a></p>
+        {% endif %}
+      </div>
+
+    {% else %}
+
+      <!-- 新規追加：RPG風に少しずつ文字が表示される、ルナの説明パート。
+           規約バージョンの再同意（view=="consent_only"）のときは
+           最初から非表示にし、同意フォームだけを見せる。 -->
+      <div id="dialogueBox" class="dialogueBox"{% if view == "consent_only" %} style="display:none;"{% endif %}>
+        <p class="dialogueStepTitle" id="dialogueStepTitle"></p>
+        <p class="dialogueText" id="dialogueText"></p>
+        <p class="dialogueTapHint" id="dialogueTapHint">タップして続ける ▸</p>
+      </div>
+
+      {% if view == "walkthrough_only" %}
+      <!-- 新規登録の前に同意済み: 案内を見終わったら、そのままはじめる -->
+      <form method="post" id="consentForm" class="consentForm" style="display:none;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="authSubmit" id="startBtn">ミラーをはじめる</button>
+      </form>
+      {% else %}
+      <!-- 規約・プライバシーポリシーの本文を表示し、最後まで読んだら同意する -->
+      <div id="consentForm" class="consentForm"{% if view == "full_walkthrough" %} style="display:none;"{% endif %}>
+        {% set consent_action = url_for('auth.onboarding') %}
+        {% if view == "consent_only" %}
+          {% set consent_lead = "規約が更新されました。内容をご確認のうえ、改めて同意をお願いします。" %}
+        {% else %}
+          {% set consent_lead = "利用規約とプライバシーポリシーをお読みください。" %}
+        {% endif %}
+        {% include "auth/_consent_panel.html" %}
+      </div>
+      {% endif %}
+
+    {% endif %}
+  </div>
+
+  {% if view == "full_walkthrough" or view == "consent_only" or view == "walkthrough_only" %}
+  <script>
+    (function () {
+      "use strict";
+
+      // ルナの4ステップ案内（RPGの会話送りのように、少しずつ文字を表示する）
+      var steps = [
+        {
+          title: "写真を使った試着",
+          text: "人物写真と服の写真を組み合わせて、いつでもどこでも気軽に試着を楽しめます。服の画像は、Mirrorで用意されたものだけでなく、自分で撮影した写真や、AIで生成した画像等も自由に使えます。"
+        },
+        {
+          title: "ルナへの保存",
+          text: "まず最初に試着に使いたい人物や服の写真は、専用ストレージ「ルナの案内所」に保存してね。また、完成したコーデも「ルナの案内所」で保存できるよ。"
+        },
+        {
+          title: "ミラールーム",
+          text: "Mirrorには、あなた専用の部屋があるよ♪保存したコーデはクローゼット収納したり、鏡に映したりして楽しんでね。"
+        },
+        {
+          // 写真はサーバーではなく、使っている機器のブラウザの中にだけ保存されることを最初に伝える
+          title: "写真の保存について",
+          text: "保存した写真は、現在お使いのスマホなどの端末のブラウザー内に保存されるよ。他の端末から見ることはできないから、別の端末で使う場合は新たに写真を入れてね。"
+        }
+      ];
+
+      var dialogueBox = document.getElementById("dialogueBox");
+      var consentForm = document.getElementById("consentForm");
+
+      // consent_only（再同意のみ）のときは会話パートを使わないため、
+      // ここから先の会話送り処理はスキップする。
+      if (dialogueBox && dialogueBox.style.display !== "none") {
+        var titleEl = document.getElementById("dialogueStepTitle");
+        var textEl = document.getElementById("dialogueText");
+        var tapHint = document.getElementById("dialogueTapHint");
+
+        var stepIndex = 0;
+        var typing = false;
+        var typedChars = 0;
+        var typeTimer = null;
+        var TYPE_SPEED_MS = 40;
+
+        function showStep(index) {
+          var step = steps[index];
+          titleEl.textContent = step.title;
+          textEl.textContent = "";
+          tapHint.style.visibility = "hidden";
+          typedChars = 0;
+          typing = true;
+
+          clearTimeout(typeTimer);
+          function typeNextChar() {
+            if (!typing) return; // 途中で全文表示に切り替わった場合は止める
+            typedChars += 1;
+            textEl.textContent = step.text.slice(0, typedChars);
+            if (typedChars < step.text.length) {
+              typeTimer = setTimeout(typeNextChar, TYPE_SPEED_MS);
+            } else {
+              typing = false;
+              tapHint.style.visibility = "visible";
+            }
+          }
+          typeNextChar();
+        }
+
+        function completeCurrentStep() {
+          var step = steps[stepIndex];
+          clearTimeout(typeTimer);
+          typing = false;
+          textEl.textContent = step.text;
+          tapHint.style.visibility = "visible";
+        }
+
+        function advanceStep() {
+          if (typing) {
+            // 表示途中のタップ：全文をすぐに表示する
+            completeCurrentStep();
+            return;
+          }
+          // 全文表示後のタップ：次の説明へ進む
+          stepIndex += 1;
+          if (stepIndex < steps.length) {
+            showStep(stepIndex);
+          } else {
+            // 全部の項目を見終わったら、会話パートを閉じて同意フォームを見せる
+            dialogueBox.style.display = "none";
+            if (consentForm) consentForm.style.display = "flex";
+          }
+        }
+
+        dialogueBox.addEventListener("click", advanceStep);
+        showStep(0);
+      }
+
+      // 同意は、本文を最後までスクロールすると押せるボタンで行う（_consent_panel.html）
+    })();
+  </script>
+  {% endif %}
+
+</body>
+</html>

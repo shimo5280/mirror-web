@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>アプリへの引き継ぎ</title>
+  <link rel="icon" type="image/png" sizes="48x48" href="{{ url_for('static', filename='icons/favicon48.ico') }}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='icons/favicon32.ico') }}">
+  <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='icons/favicon16.ico') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/handoff.css') }}">
+</head>
+<!--
+  アプリへの引き継ぎ（/handoff）
+  ・この端末に保存している写真（人物・服・合成済み・アルバム）を、1つの暗号化ファイルにまとめる画面。
+  ・写真はサーバーへ送らない。ファイルづくりも暗号化も、すべてこの端末の中だけで行う（handoff.js）。
+  ・Web版の写真は消さない（読み取るだけ）。
+  ・ファイルの形式と開け方は「引き継ぎファイル形式 v1」の資料を参照。
+-->
+<body>
+<main id="handoffApp">
+
+  <header class="hoHeader">
+    <a class="hoBack" id="hoBack" href="{{ url_for('smartphone') }}">← 戻る</a>
+    <h1 class="hoTitle">アプリへの引き継ぎ</h1>
+  </header>
+
+  <section class="hoCard" id="hoStepSelect">
+    <p class="hoLead">この端末に保存している写真を、アプリ版へ引っ越すためのファイルを作ります。<br>
+      写真はサーバーへ送らず、この端末の中で暗号化します。</p>
+
+    <ul class="hoTypes" id="hoTypes">
+      <li><label><input type="checkbox" data-type="person" checked> 人物の写真 <span class="hoCount" data-count="person">…</span></label></li>
+      <li><label><input type="checkbox" data-type="outfit" checked> 服・素材の写真（クローゼットの並びも） <span class="hoCount" data-count="outfit">…</span></label></li>
+      <li><label><input type="checkbox" data-type="composite" checked> 合成済みの写真 <span class="hoCount" data-count="composite">…</span></label></li>
+      <li><label><input type="checkbox" data-type="album" checked> アルバム <span class="hoCount" data-count="album">…</span></label></li>
+    </ul>
+
+    <button type="button" class="hoBtn hoBtnMain" id="hoMakeBtn" disabled>引き継ぎファイルを作る</button>
+    <p class="hoProgress" id="hoProgress" aria-live="polite"></p>
+  </section>
+
+  <section class="hoCard" id="hoStepDone" hidden>
+    <p class="hoLead">引き継ぎファイルができました。</p>
+
+    <p class="hoCodeLabel">引き継ぎコード（アプリで入力します）</p>
+    <p class="hoCode" id="hoCode"></p>
+    <button type="button" class="hoBtn" id="hoCopyBtn">コードをコピー</button>
+
+    <div class="hoFileBox">
+      <p class="hoFileName" id="hoFileName"></p>
+      <a class="hoBtn hoBtnMain" id="hoDownload" href="#" download>ファイルを保存する</a>
+      <button type="button" class="hoBtn" id="hoShareBtn" hidden>ほかのアプリで送る</button>
+    </div>
+
+    <p class="hoSkipped" id="hoSkipped" hidden></p>
+  </section>
+
+  <section class="hoNotes">
+    <p class="hoNotesTitle">ご注意</p>
+    <ul>
+      <li>Web版の写真は消えません。引き継いだあとも、Web版でそのまま使えます。</li>
+      <li>引き継ぎコードはメモしておいてください。この画面を閉じると、もう表示できません（そのときは作り直してください）。</li>
+      <li>ファイルとコードの両方があれば写真を開けます。ファイルとコードは別々に保管し、人に渡さないでください。</li>
+      <li>アプリへ読み込んだあとは、ファイルを削除してください。</li>
+      <li>アプリ版は現在開発中です。ファイルは今作っても、アプリができてから作っても大丈夫です。</li>
+    </ul>
+  </section>
+
+</main>
+
+<script src="{{ url_for('static', filename='js/mirror-storage-v2.js') }}"></script>
+<script src="{{ url_for('static', filename='js/handoff.js') }}"></script>
+</body>
+</html>

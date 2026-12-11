@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>運営管理 - ミラー管理</title>
+  <style>
+    body { font-family: sans-serif; background: #f8f2f7; margin: 0; padding: 24px; color: #333; }
+    h1 { font-size: 20px; margin: 0; }
+    h2 { font-size: 16px; margin: 0 0 10px; }
+    a { color: #a85d7e; }
+    .topBar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 12px; flex-wrap: wrap; }
+    .topBar form { margin: 0; }
+    .logoutBtn { font-size: 13px; color: #a85d7e; background: none; border: none; cursor: pointer; text-decoration: underline; }
+    .nav { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .nav a { font-size: 13px; text-decoration: none; padding: 6px 14px; border-radius: 18px; background: #fff; border: 1px solid #ecc9da; }
+    .flashMsg { background: #ffe3ee; color: #a85d7e; padding: 8px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 14px; }
+    .card { background: #fff; padding: 16px; border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,0.08); margin-bottom: 14px; max-width: 960px; }
+    .hint { font-size: 12px; color: #888; margin: 4px 0 0; line-height: 1.6; }
+    label.field { display: block; font-size: 13px; color: #555; margin: 10px 0 4px; font-weight: bold; }
+    input[type=email], input[type=number] { width: 100%; max-width: 360px; box-sizing: border-box; padding: 9px 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 16px; }
+    input[type=number] { max-width: 120px; }
+    .unit { font-size: 13px; color: #555; margin-left: 6px; }
+    .btn { display: inline-block; padding: 8px 18px; border: none; border-radius: 20px; background: #d94f7d; color: #fff; font-weight: bold; cursor: pointer; font-size: 14px; }
+    .btn.sub { background: #fff; color: #d94f7d; border: 2px solid #e99abd; }
+    .btn.small { padding: 4px 12px; font-size: 12px; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
+    .actions form { margin: 0; }
+    .status { font-size: 13px; line-height: 1.8; margin: 0; }
+    .ok { color: #2f7d46; } .ng { color: #b03a5b; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #f0dfe8; vertical-align: top; }
+    th { color: #777; font-weight: normal; white-space: nowrap; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: bold; white-space: nowrap; }
+    .critical { background: #b03a5b; color: #fff; }
+    .warning { background: #f5c26b; color: #5a3d00; }
+    .info { background: #e6e6e6; color: #555; }
+    .muted { color: #999; }
+    .scroll { overflow-x: auto; }
+    .empty { font-size: 14px; color: #2f7d46; }
+    .ok-badge { background: #d9f2e1; color: #2f7d46; }
+    .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; }
+    .sys { border: 1px solid #f0dfe8; border-radius: 10px; padding: 12px; }
+    .sys h3 { font-size: 14px; margin: 0 0 6px; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .kv { font-size: 13px; line-height: 1.8; margin: 0; }
+    .kv b { font-weight: normal; color: #777; }
+    .note { background: #fff8e6; border-radius: 8px; padding: 8px 12px; font-size: 12px; color: #6b5200; line-height: 1.7; margin-top: 10px; }
+    fieldset { border: 1px solid #f0dfe8; border-radius: 10px; margin: 14px 0 0; padding: 4px 12px 12px; }
+    legend { font-size: 13px; color: #a85d7e; font-weight: bold; padding: 0 6px; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .tile { border: 1px solid #f0dfe8; border-radius: 10px; padding: 10px 12px; }
+    .tile .tl { font-size: 12px; color: #777; }
+    .tile .tv { font-size: 26px; font-weight: bold; color: #a85d7e; margin: 2px 0; }
+    .tile .tv small { font-size: 13px; color: #777; margin-left: 2px; font-weight: normal; }
+    .tile .ts { font-size: 11px; color: #999; line-height: 1.5; }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 12px; margin-top: 12px; }
+    select { padding: 8px 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 15px; }
+  </style>
+</head>
+<body>
+
+  <div class="topBar">
+    <h1>運営管理</h1>
+    <form method="post" action="{{ url_for('admin.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="logoutBtn" type="submit">ログアウト（{{ admin.username }}）</button>
+    </form>
+  </div>
+
+  <nav class="nav">
+    <a href="{{ url_for('admin_home.home') }}">← 管理者ホーム</a>
+  </nav>
+
+  {% with messages = get_flashed_messages() %}
+    {% for m in messages %}<div class="flashMsg">{{ m }}</div>{% endfor %}
+  {% endwith %}
+
+  {% if not ready %}
+    <div class="card">
+      <p>運営管理用のテーブルが、まだ作られていません。</p>
+      <p class="hint">デプロイ時の <code>flask db upgrade</code> が済むと、この画面が使えるようになります。</p>
+    </div>
+  {% else %}
+
+  <div class="card">
+    <h2>警告メールの状態</h2>
+    <p class="status">環境：{{ env }}</p>
+    <p class="status">メール送信の設定（サーバー側）：
+      {% if mail_ok %}<span class="ok">設定済み</span>{% else %}<span class="ng">未設定</span>（Renderの環境変数 MAIL_USERNAME / MAIL_PASSWORD が必要です）{% endif %}</p>
+    <p class="status">この環境で警告メールを送るか：
+      {% if mail_allowed %}<span class="ok">送る</span>{% else %}<span class="ng">送らない</span>（手元のパソコンでは送りません。送るには環境変数 OPS_ALERT_MAIL=1）{% endif %}</p>
+    <p class="status">最後にメール送信に成功した日時：
+      {% if last_ok %}{{ jst(last_ok.sent_at) }}（日本時間）{% else %}<span class="muted">まだありません</span>{% endif %}</p>
+    <div class="note">ご注意：Gmail の障害は、警告メールを送ろうとして失敗したときに初めて分かります。警告メールを送っていない間は、
+      Gmail が使えなくなっていても検知できません。ときどき「警告メールのテスト送信」で、届くことを確かめてください。</div>
+  </div>
+
+  {% if members %}
+  {% set mv = members %}
+  <div class="card">
+    <h2>会員・利用状況</h2>
+    <div class="tiles">
+      <div class="tile"><div class="tl">現在の会員数</div><div class="tv">{{ mv.cur.members_total }}<small>人</small></div><div class="ts">退会手続き中の人は含みません</div></div>
+      <div class="tile"><div class="tl">本日の利用者数</div><div class="tv">{{ mv.today_active[''] }}<small>人</small></div><div class="ts">Web版 {{ mv.today_active.web }}人 ／ アプリ版 {{ mv.today_active.app }}人</div></div>
+      <div class="tile"><div class="tl">直近{{ mv.recent_minutes }}分間に利用した会員</div><div class="tv">{{ mv.recent }}<small>人</small></div><div class="ts">目安です（正確な同時接続数ではありません）</div></div>
+      <div class="tile"><div class="tl">本日の新規登録</div><div class="tv">{{ mv.today.signups }}<small>人</small></div><div class="ts">日本時間の今日0時から</div></div>
+      <div class="tile"><div class="tl">退会手続き中</div><div class="tv">{{ mv.cur.withdrawing }}<small>人</small></div><div class="ts">30日以内なら取り消せる人</div></div>
+      <div class="tile"><div class="tl">完全退会者数</div><div class="tv">{{ mv.cur.purged_total }}<small>人</small></div><div class="ts">30日の猶予の後に削除された人（記録のある分）</div></div>
+      <div class="tile"><div class="tl">累計登録者数</div><div class="tv">{{ mv.cur.registered_total }}<small>人</small></div><div class="ts">現在の会員＋手続き中＋完全退会</div></div>
+    </div>
+    <div class="note">
+      ・集計の開始日：{% if mv.started %}{{ mv.started.year }}年{{ mv.started.month }}月{{ mv.started.day }}日{% else %}まだ集計していません（1時間ごとの点検で始まります）{% endif %}。これより前の日は「記録なし」とし、推測で補っていません。<br>
+      ・「利用者数」は、ログインした会員が画面やアプリを使った人数です。同じ人が何回使っても、その日（その月）は1人と数えます。Web版とアプリ版の両方を使った人は、内訳では両方に数えます。<br>
+      ・完全退会者数・累計登録者数には、共通基盤（変更27）を入れる前に完全削除された人は入っていません（記録がないため）。<br>
+      ・最終集計：{% if mv.state and mv.state.last_finished_at %}{{ jst(mv.state.last_finished_at) }}（{{ mv.state.summary or '' }}）{% else %}まだありません{% endif %}
+    </div>
+
+    <div class="grid2">
+      <div class="sys"><h3>会員数の推移（直近90日）</h3>{{ mv.charts.members }}</div>
+      <div class="sys"><h3>日別の利用者数（直近30日）</h3>{{ mv.charts.active }}</div>
+      <div class="sys"><h3>日別の新規登録・退会（直近30日）</h3>{{ mv.charts.flow }}</div>
+      <div class="sys"><h3>月別の利用者数（直近12か月）</h3>{{ mv.charts.monthly_active }}</div>
+    </div>
+
+    <details style="margin-top:12px;"><summary style="cursor:pointer;font-size:14px;">月別の表（直近12か月）</summary>
+    <div class="scroll"><table>
+      <tr><th>月</th><th>新規登録</th><th>退会手続き</th><th>完全退会</th><th>利用者（全体）</th><th>Web版</th><th>アプリ版</th><th>備考</th></tr>
+      {% for x in mv.monthly %}
+      <tr>
+        <td>{{ x.label }}</td>
+        {% if x.recorded %}
+        <td>{{ x.signups|int }}</td><td>{{ x.withdraw_started|int }}</td><td>{{ x.purged|int }}</td>
+        <td>{{ x.active|int if x.active is not none else '—' }}</td><td>{{ x.web|int if x.web is not none else '—' }}</td><td>{{ x.app|int if x.app is not none else '—' }}</td>
+        <td>{% if x.partial %}<span class="muted">記録のある{{ x.recorded_days }}日分</span>{% endif %}</td>
+        {% else %}
+        <td colspan="7" class="muted">記録なし</td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </table></div>
+    </details>
+
+    <details style="margin-top:8px;"><summary style="cursor:pointer;font-size:14px;">週別の表（月曜〜日曜・直近8週）</summary>
+    <div class="scroll"><table>
+      <tr><th>週</th><th>新規登録</th><th>退会手続き</th><th>完全退会</th><th>利用者（全体）</th><th>Web版</th><th>アプリ版</th><th>備考</th></tr>
+      {% for x in mv.weekly %}
+      <tr>
+        <td>{{ x.label }}</td>
+        {% if x.recorded %}
+        <td>{{ x.signups|int }}</td><td>{{ x.withdraw_started|int }}</td><td>{{ x.purged|int }}</td>
+        <td>{{ x.active|int if x.active is not none else '—' }}</td><td>{{ x.web|int if x.web is not none else '—' }}</td><td>{{ x.app|int if x.app is not none else '—' }}</td>
+        <td>{% if x.current %}<span class="muted">今週（集計は1時間ごと）</span>{% elif x.partial %}<span class="muted">記録のある{{ x.recorded_days }}日分</span>{% endif %}</td>
+        {% else %}
+        <td colspan="7" class="muted">記録なし</td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </table></div>
+    <p class="hint">週次報告メールの数字は、この表と同じ集計値です。</p>
+    </details>
+
+    <details style="margin-top:8px;"><summary style="cursor:pointer;font-size:14px;">日別の表（直近30日）</summary>
+    <div class="scroll"><table>
+      <tr><th>日</th><th>新規登録</th><th>退会手続き</th><th>完全退会</th><th>利用者（全体）</th><th>Web版</th><th>アプリ版</th><th>会員数</th></tr>
+      {% for x in mv.daily %}
+      <tr>
+        <td>{{ x.label }}</td>
+        {% if x.recorded %}
+        <td>{{ x.signups|int }}</td><td>{{ x.withdraw_started|int }}</td><td>{{ x.purged|int }}</td>
+        <td>{{ x.active|int if x.active is not none else '—' }}</td><td>{{ x.web|int if x.web is not none else '—' }}</td><td>{{ x.app|int if x.app is not none else '—' }}</td>
+        <td>{% if x.members_total is not none %}{{ x.members_total|int }}{% else %}<span class="muted">記録なし</span>{% endif %}</td>
+        {% else %}
+        <td colspan="7" class="muted">記録なし</td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </table></div>
+    <p class="hint">「会員数」は、その日の最後の集計の時点の数です。点検が止まっていた日は、会員数を「記録なし」にしています（登録・退会・利用者数は、あとから数え直しています）。</p>
+    </details>
+
+    <p class="kv" style="margin-top:12px;"><b>週1回の運営状況報告：</b>
+      {% if form.weekly_report_enabled %}<span class="ok">送る</span>（毎週{{ mv.weekdays[form.weekly_report_weekday|int] }}曜 {{ form.weekly_report_hour }}時ごろ・次回 {{ mv.next_weekly.month }}/{{ mv.next_weekly.day }}）{% else %}<span class="muted">送らない</span>{% endif %}
+      {% if mv.last_weekly %}　<b>前回：</b>{{ jst(mv.last_weekly.sent_at) }}（{{ {'sent': '送信成功', 'failed': '送信失敗', 'skipped': '送らなかった'}.get(mv.last_weekly.status, mv.last_weekly.status) }}）{% endif %}
+      　<a href="{{ url_for('ops_admin.weekly_preview') }}" target="_blank" rel="noopener">報告メールの見本を見る（いまの数字）</a></p>
+  </div>
+  {% endif %}
+
+  {% if capacity %}
+  <div class="card">
+    <h2>容量・負荷</h2>
+    <div class="grid3">
+      {% for c in capacity.checks %}
+      <div class="sys">
+        <h3>{{ c.label }} <span class="badge {% if c.css == 'ok' %}ok-badge{% else %}{{ c.css }}{% endif %}">{{ c.status_text }}</span></h3>
+        <p class="kv">{{ c.summary }}</p>
+        <p class="kv"><b>点検：</b>{{ c.check_result }}　<b>最終点検：</b>{{ c.last_finished }}　<b>点検の間隔：</b>{{ c.interval }}</p>
+        {% if c.stale %}<p class="kv ng">しばらく点検ができていません（最後に成功：{{ c.last_ok }}）。外部監視が /healthz を開いているか確認してください。</p>{% endif %}
+        {% if c.fails %}<p class="kv ng">続けて{{ c.fails }}回、点検に失敗しています。</p>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <p class="hint">「正常」以外のときは、警告の一覧にも表示され、基準を超えたものは警告メールでお知らせします。時刻は日本時間です。</p>
+    <div class="actions">
+      <form method="post" action="{{ url_for('ops_admin.check_now') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn sub" type="submit">今すぐ点検</button>
+      </form>
+    </div>
+  </div>
+
+  {% set L = capacity.latest %}
+  <div class="card">
+    <h2>データベースの容量</h2>
+    <p class="kv"><b>現在の使用容量：</b>{{ mb(L.db_bytes) }}　<b>契約上の上限：</b>{% if L.db_limit_bytes %}{{ mb(L.db_limit_bytes) }}{% else %}<span class="ng">未設定</span>（下の設定で入れてください）{% endif %}</p>
+    <p class="kv"><b>使用率：</b>{% if L.db_pct is not none %}{{ '%.1f' % L.db_pct }}%{% else %}<span class="muted">上限が未設定のため計算できません</span>{% endif %}
+      　<b>残り容量：</b>{% if L.db_limit_bytes and L.db_bytes is not none %}{{ mb(L.db_limit_bytes - L.db_bytes) }}{% else %}<span class="muted">—</span>{% endif %}</p>
+    <p class="kv"><b>前回の点検からの増加量：</b>{% if capacity.db_growth is not none %}{{ '+' if capacity.db_growth >= 0 else '' }}{{ mb(capacity.db_growth) }}{% else %}<span class="muted">—（点検が2回以上必要です）</span>{% endif %}</p>
+    <p class="kv"><b>上限に達するまで（推定）：</b>{% if capacity.days_to_limit is not none %}約{{ '%.0f' % capacity.days_to_limit }}日<span class="muted">（過去7日間の増え方が続いた場合の推定です）</span>{% else %}<span class="muted">推定できません（上限が未設定・記録が1日分未満・増えていない のいずれか）</span>{% endif %}</p>
+    <p class="kv"><b>容量の推移（30日）：</b></p>{{ capacity.trends.db }}
+  </div>
+
+  <div class="card">
+    <h2>Cloudinary（画像置き場）の利用量</h2>
+    <p class="kv"><b>画像の保存容量：</b>{% if L.cld_storage_bytes is not none %}{{ mb(L.cld_storage_bytes) }}{% else %}<span class="muted">取得できません</span>{% endif %}
+      　<b>配信量（今月）：</b>{% if L.cld_bandwidth_bytes is not none %}{{ mb(L.cld_bandwidth_bytes) }}{% else %}<span class="muted">取得できません</span>{% endif %}</p>
+    <p class="kv"><b>使用クレジット：</b>{% if L.cld_credits_used is not none %}{{ '%.2f' % L.cld_credits_used }}{% else %}<span class="muted">取得できません</span>{% endif %}
+      　<b>契約上の上限：</b>{% if L.cld_credits_limit %}{{ '%.2f' % L.cld_credits_limit }} クレジット{% else %}<span class="muted">取得できません</span>{% endif %}
+      　<b>使用率：</b>{% if L.cld_credits_pct is not none %}{{ '%.1f' % L.cld_credits_pct }}%{% else %}<span class="muted">取得できません</span>{% endif %}</p>
+    <p class="kv"><b>利用量（クレジット）の推移（30日）：</b></p>{{ capacity.trends.cloudinary }}
+    <p class="hint">Cloudinary の管理用API（usage）から1時間に1回取得します（APIの回数制限：1時間500回）。今月の利用量は、月の初めにリセットされます。</p>
+  </div>
+
+  <div class="card">
+    <h2>サーバーの負荷（直近の点検）</h2>
+    <p class="kv"><b>メモリ使用量：</b>{% if L.mem_used_bytes is not none %}{{ mb(L.mem_used_bytes) }}{% else %}<span class="muted">取得できません</span>{% endif %}
+      ／ {% if L.mem_limit_bytes %}{{ mb(L.mem_limit_bytes) }}{% else %}<span class="muted">上限は取得できません</span>{% endif %}
+      　<b>使用率：</b>{% if L.mem_pct is not none %}{{ '%.0f' % L.mem_pct }}%{% else %}<span class="muted">取得できません</span>{% endif %}
+      <span class="muted">（コンテナ全体の簡易測定）</span></p>
+    <p class="kv"><b>このプロセスだけのメモリ（参考）：</b>{{ mb(L.proc_rss_bytes) }}</p>
+    <p class="kv"><b>CPU使用率：</b>{% if L.cpu_pct is not none %}{{ '%.0f' % L.cpu_pct }}%{% else %}<span class="muted">取得できません（初回の点検では計算できません）</span>{% endif %}
+      <span class="muted">（コンテナ全体の、前回の点検からの平均の簡易測定）</span></p>
+    <p class="kv"><b>アクセス数：</b>{% if L.req_count is not none %}{{ '%d' % L.req_count }}件／5分{% else %}<span class="muted">—</span>{% endif %}
+      　<b>応答時間：</b>遅いほうから5% {% if L.resp_p95_ms is not none %}{{ '%.0f' % L.resp_p95_ms }}ミリ秒{% else %}—{% endif %}
+      ・平均 {% if L.resp_avg_ms is not none %}{{ '%.0f' % L.resp_avg_ms }}ミリ秒{% else %}—{% endif %}
+      <span class="muted">（このプロセスで数えた分）</span></p>
+    <div class="grid3">
+      <div><p class="kv"><b>メモリ使用率（24時間）</b></p>{{ capacity.trends.mem }}</div>
+      <div><p class="kv"><b>CPU使用率（24時間）</b></p>{{ capacity.trends.cpu }}</div>
+      <div><p class="kv"><b>アクセス数（24時間）</b></p>{{ capacity.trends.req }}</div>
+      <div><p class="kv"><b>応答時間（24時間）</b></p>{{ capacity.trends.resp }}</div>
+    </div>
+    <div class="note">ここの数値は、ミラー自身が測った<b>簡易測定値</b>です。サーバー全体の正確な数値は、Render の管理画面の
+      「Metrics」で確認してください（CPU・メモリ・アクセス数のグラフ）。</div>
+  </div>
+  {% endif %}
+
+  <div class="card">
+    <h2>現在発生している異常（未解消）</h2>
+    {% if not open_alerts %}
+      <p class="empty">未解消の異常はありません。</p>
+    {% else %}
+    <div class="scroll"><table>
+      <tr><th>緊急度</th><th>異常の内容</th><th>最初の発生</th><th>最新の発生</th><th>回数</th><th>メール</th><th></th></tr>
+      {% for a in open_alerts %}
+      <tr>
+        <td><span class="badge {{ a.severity }}">{{ sev_label.get(a.severity, a.severity) }}</span></td>
+        <td>{{ title_of(a.kind) }}<br><span class="muted">{{ system_of(a.kind) }}{% if a.area %}（{{ a.area }}）{% endif %}　#{{ a.id }}</span>
+          {% if a.last_message %}<br><span class="muted">{{ a.last_message }}</span>{% endif %}</td>
+        <td>{{ jst(a.first_at) }}</td>
+        <td>{{ jst(a.last_at) }}</td>
+        <td>{{ a.count }}</td>
+        <td>{% if a.mail_count %}{{ a.mail_count }}通<br><span class="muted">最後：{{ jst(a.last_mail_at) }}</span>{% else %}<span class="muted">なし</span>{% endif %}</td>
+        <td>
+          <form method="post" action="{{ url_for('ops_admin.resolve', alert_id=a.id) }}" onsubmit="return confirm('この警告を「解消済み」にしますか？（復旧通知は送りません）');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn sub small" type="submit">解消済みにする</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </table></div>
+    {% endif %}
+    <p class="hint">エラーの警告は、新しい発生がしばらく無いと「解消（新たな検知なし）」になり、「新たな異常は検知されていません」とお知らせします（復旧を確かめたわけではありません）。
+      容量・負荷の警告は、点検で基準を下回ったことを確かめたときだけ「解消を確認」になります。時刻は日本時間です。</p>
+  </div>
+
+  <div class="card">
+    <h2>過去の警告（解消済み・新しい順に100件）</h2>
+    {% if not history %}
+      <p class="muted">まだありません。</p>
+    {% else %}
+    <div class="scroll"><table>
+      <tr><th>緊急度</th><th>異常の内容</th><th>最初の発生</th><th>最新の発生</th><th>回数</th><th>解消</th><th>メール</th></tr>
+      {% for a in history %}
+      <tr>
+        <td><span class="badge {{ a.severity }}">{{ sev_label.get(a.severity, a.severity) }}</span></td>
+        <td>{{ title_of(a.kind) }}<br><span class="muted">{{ system_of(a.kind) }}{% if a.area %}（{{ a.area }}）{% endif %}　#{{ a.id }}</span></td>
+        <td>{{ jst(a.first_at) }}</td>
+        <td>{{ jst(a.last_at) }}</td>
+        <td>{{ a.count }}</td>
+        <td>{{ jst(a.resolved_at) }}<br><span class="muted">{% if how_of(a.kind) == 'quiet' %}新たな検知なし{% else %}解消を確認{% endif %}</span></td>
+        <td>{% if a.mail_count %}{{ a.mail_count }}通{% else %}<span class="muted">なし</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </table></div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>警告メールの送信状況（新しい順に50件）</h2>
+    {% if not mails %}
+      <p class="muted">まだありません。</p>
+    {% else %}
+    <div class="scroll"><table>
+      <tr><th>日時</th><th>種類</th><th>警告</th><th>結果</th><th>理由</th></tr>
+      {% set kinds = {'alert': '警告', 'reminder': '再通知', 'escalate': '緊急に上がった', 'recovery': '解消・経過', 'test': 'テスト', 'cap': '上限の知らせ', 'weekly': '週次報告'} %}
+      {% set results = {'sent': '送信成功', 'failed': '送信失敗', 'skipped': '送らなかった', 'queued': '送信待ち'} %}
+      {% for m in mails %}
+      <tr>
+        <td>{{ jst(m.sent_at) }}</td>
+        <td>{{ kinds.get(m.mail_kind, m.mail_kind) }}</td>
+        <td>{% if m.alert_id %}#{{ m.alert_id }}{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td class="{% if m.status == 'sent' %}ok{% elif m.status == 'failed' %}ng{% endif %}">{{ results.get(m.status, m.status) }}</td>
+        <td>{{ m.detail or '' }}</td>
+      </tr>
+      {% endfor %}
+    </table></div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>通知先と警告基準</h2>
+    <form method="post" action="{{ url_for('ops_admin.save_settings') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="field" for="alert_email">警告メールの通知先</label>
+      <input type="email" id="alert_email" name="alert_email" maxlength="255" value="{{ form.alert_email or '' }}" autocomplete="off"
+             placeholder="{{ fallback_email or '例：mirror.support@gmail.com' }}">
+      <p class="hint">空のときは、お問い合わせのメール通知設定の通知先（{% if fallback_email %}{{ fallback_email }}{% else %}未設定{% endif %}）に送ります。</p>
+      <fieldset><legend>エラーの警告</legend>
+      {% for key, label, unit in setting_labels %}
+        <label class="field" for="{{ key }}">{{ label }}</label>
+        <input type="number" id="{{ key }}" name="{{ key }}" value="{{ form[key] }}" required><span class="unit">{{ unit }}</span>
+      {% endfor %}
+      </fieldset>
+      {% if capacity %}
+      <fieldset><legend>容量・負荷の警告</legend>
+      {% for key, label, unit in capacity_labels %}
+        <label class="field" for="{{ key }}">{{ label }}</label>
+        <input type="number" id="{{ key }}" name="{{ key }}" value="{{ form[key] if form[key] is not none else '' }}" step="any"
+               {% if key not in ('db_limit_mb', 'cloudinary_credit_limit') %}required{% endif %}><span class="unit">{{ unit }}</span>
+      {% endfor %}
+      </fieldset>
+      {% endif %}
+      {% if members %}
+      <fieldset><legend>週1回の運営状況報告</legend>
+        <input type="hidden" name="weekly_report_form" value="1">
+        <label class="field"><input type="checkbox" name="weekly_report_enabled" value="1" {% if form.weekly_report_enabled %}checked{% endif %}> 週1回、運営状況のまとめを通知先に送る</label>
+        <label class="field" for="weekly_report_weekday">送る曜日と時刻（日本時間）</label>
+        <select id="weekly_report_weekday" name="weekly_report_weekday">
+          {% for w in members.weekdays %}<option value="{{ loop.index0 }}" {% if (form.weekly_report_weekday|int) == loop.index0 %}selected{% endif %}>{{ w }}曜</option>{% endfor %}
+        </select>
+        <select name="weekly_report_hour" aria-label="送る時刻">
+          {% for h in range(24) %}<option value="{{ h }}" {% if (form.weekly_report_hour|int) == h %}selected{% endif %}>{{ h }}時</option>{% endfor %}
+        </select>
+        <p class="hint">送る内容は「送る日の前日までの7日間」です（月曜9時なら、前週の月曜〜日曜）。点検（外部監視の /healthz）のついでに送るため、数分遅れることがあります。
+          同じ週は二度送りません。警告メールを送らない環境（手元のパソコン・検証環境）では送りません。</p>
+      </fieldset>
+      {% endif %}
+      <p class="hint">緊急（データベースにつながらない・管理者ログインの停止・会員データの矛盾など）は、件数に関係なく1件ですぐ通知します。</p>
+      <div class="actions">
+        <button class="btn" type="submit">設定を保存</button>
+      </div>
+    </form>
+    <div class="actions">
+      <form method="post" action="{{ url_for('ops_admin.test_mail') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn sub" type="submit">警告メールのテスト送信</button>
+      </form>
+    </div>
+    <p class="hint">テスト送信は、保存されている通知先に送ります。警告メールを送らない設定の環境（手元のパソコン・OPS_ALERT_MAIL=0）では、テスト送信もしません。</p>
+  </div>
+
+  {% endif %}
+</body>
+</html>

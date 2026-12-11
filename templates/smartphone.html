@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>スマートフォン</title>
+
+ <link rel="icon" type="image/png" sizes="48x48" href="{{ url_for('static', filename='icons/favicon48.ico') }}">
+ <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='icons/favicon32.ico') }}">
+ <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='icons/favicon16.ico') }}">
+
+
+  <link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='css/mobile-smartphone.css') }}"
+  >
+  <!-- 新規追加：ログアウトボタン用のスタイル -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='auth/auth.css') }}">
+</head>
+
+<body>
+
+  <div class="container" id="smartPhoneBody">
+
+    <div class="app" id="smartPhoneScreen">
+
+      <div class="screenOff"></div>
+
+      <!-- ロック画面の時計 -->
+
+      <div id="lockClock">
+        <div id="clockTime"></div>
+        <div id="clockDate"></div>
+      </div>
+
+      <!-- 上部のミニ時計 -->
+
+      <div id="miniClock">
+        <div id="digitalTime"></div>
+      </div>
+
+      <!-- 上側アイコン -->
+      <!-- ボタンはここに直書きせず、window.MIRROR_APPS（下の設定）から
+           smartphone.js が自動生成します。アプリの追加/削除/変更は
+           下の MIRROR_APPS 配列を編集するだけで反映されます。 -->
+
+      <div class="mainIconArea"></div>
+
+      <!-- 下側アイコン（同上、MIRROR_APPS から自動生成） -->
+
+      <div class="systemIconArea"></div>
+
+    </div>
+
+  </div>
+
+  <!-- =========================================================
+       ミラー：疑似スマホに接続するアプリの一覧（唯一の設定場所）
+       -----------------------------------------------------------
+       新しいアプリを追加したいときは、この配列に1件追加するだけで
+       良い構成にしてあります。smartphone.js 側は書き換え不要です。
+
+       各項目の意味:
+         id          : ボタンのDOM id（一意にする）
+         name        : ホーム画面に表示するアプリ名
+         icon        : アイコン画像のURL（Flaskのurl_forで解決するため
+                        このHTMLテンプレート内で定義しています）
+         alt         : アイコンのalt文字列
+         area        : "main"（上側）| "system"（下側）
+         order       : 同じareaの中での表示順（小さいほど先）
+         enabled     : trueのときだけホーム画面に表示される
+         role        : "app"（通常アプリ）| "storage"（画像の共通ハブ。
+                        他アプリはこのアプリを通して画像をやり取りする）
+         desktopUrl  : PCで開くときの遷移先。null なら今まで通り未接続
+                        （タップしても何も起きない）
+         mobileUrl   : スマホ幅（768px以下）で開くときの遷移先。
+                        指定が無ければ desktopUrl を使う
+  ========================================================= -->
+  <script>
+    // ログインしているか（未ログイン時は「ログイン」アイコンだけを表示する）
+    window.MIRROR_LOGGED_IN = {{ 'true' if current_user.is_authenticated else 'false' }};
+
+    window.MIRROR_APPS = [
+      {% if current_user.is_authenticated %}
+      // ---- 上側アイコン（mainIconArea）：ログイン中だけ表示 ----
+      {
+        id: "cameraArea",
+        name: "カメラ",
+        icon: "{{ url_for('static', filename='images/camera-icon.png') }}",
+        alt: "カメラアイコン",
+        area: "main",
+        order: 1,
+        enabled: true,
+        role: "app",
+        desktopUrl: "/camera",
+        mobileUrl: null
+      },
+      {
+        id: "decoraArea",
+        name: "デコレーション",
+        icon: "{{ url_for('static', filename='images/decora.png') }}",
+        alt: "デコラアイコン",
+        area: "main",
+        order: 2,
+        enabled: true,
+        role: "app",
+        desktopUrl: null,
+        mobileUrl: null,
+        comingSoon: true
+      },
+      {
+        id: "shopArea",
+        name: "ショップ",
+        icon: "{{ url_for('static', filename='images/shopicon.png') }}",
+        alt: "ショップアイコン",
+        area: "main",
+        order: 3,
+        enabled: true,
+        role: "app",
+        desktopUrl: "/shop",
+        mobileUrl: null
+      },
+      {
+        id: "synthesisArea",
+        name: "合成写真",
+        icon: "{{ url_for('static', filename='images/synthesis.png') }}",
+        alt: "合成",
+        area: "main",
+        order: 4,
+        enabled: true,
+        role: "app",
+        desktopUrl: "/synthesis",
+        mobileUrl: null
+      },
+      {
+        id: "storageArea",
+        name: "案内所",
+        icon: "{{ url_for('static', filename='images/calot.png') }}",
+        alt: "案内所",
+        area: "main",
+        order: 5,
+        enabled: true,
+        role: "app",
+        desktopUrl: "/storage-place",
+        mobileUrl: null
+      },
+ 
+      {
+        id: "bg-removeArea",
+        name: "背景透明化",
+        icon: "{{ url_for('static', filename='images/bg-remove.png') }}",
+        alt: "背景透明化",
+        area: "main",
+        order: 6,
+        enabled: true,
+        role: "app",
+        desktopUrl: "/bg-remove",
+        mobileUrl: null
+      },
+      {
+        id: "mirrorRoomArea",
+        name: "部屋",
+        icon: "{{ url_for('static', filename='images/mirror-room.png') }}",
+        alt: "ミラールーム",
+        area: "main",
+        order: 7,
+        enabled: true,
+        role: "app",
+        desktopUrl: "/mirror",
+        mobileUrl: "/mobile-mirror"
+      },
+      {% endif %}
+
+      // ---- 下側アイコン（systemIconArea） ----
+      // 既存の「ログイン」アイコンの枠をそのまま使い、表示名・遷移先だけを
+      // ログイン状態で切り替える。未ログイン時は「ログイン」表示で
+      // /auth/login へ通常どおり遷移し、ログイン中は「ログアウト」表示に
+      // なり、クリック時の処理はsmartphone.js側でid:"loginArea"かつ
+      // mode:"logout"を特別扱いして、確認のうえログアウトフォームを送信する。
+      {
+        id: "loginArea",
+        {% if current_user.is_authenticated %}
+        name: "ログアウト",
+        alt: "ログアウト",
+        mode: "logout",
+        desktopUrl: null,
+        mobileUrl: null,
+        {% else %}
+        name: "ログイン",
+        alt: "ログイン",
+        mode: "login",
+        desktopUrl: "{{ url_for('auth.login') }}",
+        mobileUrl: "{{ url_for('auth.login') }}",
+        {% endif %}
+        icon: "{{ url_for('static', filename='images/mirror-icon.png') }}",
+        area: "system",
+        order: 1,
+        enabled: true,
+        role: "app"
+      },
+       {% if current_user.is_authenticated %}
+      {
+        id: "feedbackArea",
+        name: "Q&A",
+        icon: "{{ url_for('static', filename='images/inquiry.png') }}",
+        alt: "Q&A",
+        area: "system",
+        order: 2,
+        enabled: true,
+        role: "app",
+        desktopUrl: "/feedback",
+        mobileUrl: null
+      },
+      
+      {
+        // 管理者からのお知らせ一覧。未読があると、アイコンに赤い数字が出る（announcement-badge.js）
+        id: "announcementArea",
+        name: "お知らせ",
+        icon: "{{ url_for('static', filename='images/notice.png') }}",
+        alt: "お知らせ",
+        area: "system",
+        order: 3,
+        enabled: true,
+        role: "app",
+        desktopUrl: "/announcements",
+        mobileUrl: null
+      },
+
+      {
+        id: "novaArea",
+        name: "NOVA",
+        icon: "{{ url_for('static', filename='images/nova.png') }}",
+        alt: "NOVA",
+        area: "system",
+        order: 4,
+        enabled: true,
+        role: "app",
+        desktopUrl: null,
+        mobileUrl: null,
+        comingSoon: true
+      },
+      
+        {% endif %}
+      // ---- 今後アプリを追加する場合はこの形式でコピーして増やすだけでOK ----
+      // {
+      //   id: "normalSynthesisArea",
+      //   name: "ノーマル合成",
+      //   icon: "{{ url_for('static', filename='images/synthesis.png') }}",
+      //   alt: "ノーマル合成",
+      //   area: "main",
+      //   order: 6,
+      //   enabled: true,
+      //   role: "app",
+      //   desktopUrl: "/synthesis",
+      //   mobileUrl: null
+      // },
+    ];
+  </script>
+
+  <!-- ストレージの管理画面で「ホーム画面に表示する」を付けたアプリを
+       取り込むための共有ライブラリ。無くても既存アプリの表示には
+       影響しない（読み込めなければ静かに無視される）。 -->
+  <script src="{{ url_for('static', filename='js/mirror-shared.js') }}"></script>
+
+  <script src="{{ url_for('static', filename='js/smartphone.js') }}?v=12"></script>
+
+  {% if current_user.is_authenticated %}
+  <!-- お知らせアイコンの未読バッジ（赤い数字） -->
+  <script src="{{ url_for('static', filename='js/announcement-badge.js') }}?v=1"></script>
+  {% endif %}
+
+  <!-- ログアウト実行用のフォーム（画面には表示しない）。
+       疑似スマホ内の既存「ログイン」アイコンをログイン中は「ログアウト」
+       表示に切り替え、押すとsmartphone.js側からこのフォームをPOST送信する。
+       画面右上など、別の場所に見えるログアウト表示は置かない。 -->
+  <form id="authLogoutForm" method="post" action="{{ url_for('auth.logout') }}" style="display:none;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  </form>
+
+  <!-- ログアウトのとき、合成の途中データだけを消してから送信する（保存済みの画像には触れない） -->
+  <script src="{{ url_for('static', filename='js/session-cleanup.js') }}?v=1"></script>
+
+</body>
+
+</html>

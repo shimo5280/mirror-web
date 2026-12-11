@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>アカウントの復活 - Mirror</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='auth/auth.css') }}">
+</head>
+<body class="authBody">
+  <div class="authCard">
+    <p class="authTitle">アカウントの復活</p>
+
+    {% with messages = get_flashed_messages() %}
+      {% for m in messages %}<div class="authFlash">{{ m }}</div>{% endfor %}
+    {% endwith %}
+
+    <p class="onboardingMessage">このアカウントは退会手続き中です。アカウントを復活しますか？</p>
+    <p class="onboardingMessage">（あと{{ days_left }}日以内なら、復活できます）</p>
+
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" name="action" value="restore" class="authSubmit">復活する</button>
+      <button type="submit" name="action" value="cancel" class="authSubmit" style="margin-top:10px; background:#fff; color:#d94f7d; border:2px solid #e99abd;">戻る</button>
+    </form>
+  </div>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% if item %}お知らせの編集{% else %}お知らせの作成{% endif %} - ミラー</title>
+  <style>
+    body { font-family: sans-serif; background: #f8f2f7; margin: 0; padding: 24px; color: #333; }
+    h1 { font-size: 20px; margin: 0; }
+    a { color: #a85d7e; }
+    .topBar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 12px; flex-wrap: wrap; }
+    .topBar form { margin: 0; }
+    .logoutBtn { font-size: 13px; color: #a85d7e; background: none; border: none; cursor: pointer; text-decoration: underline; }
+    .nav { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .nav a { font-size: 13px; text-decoration: none; padding: 6px 14px; border-radius: 18px; background: #fff; border: 1px solid #ecc9da; }
+    .flashMsg { background: #ffe3ee; color: #a85d7e; padding: 8px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 14px; }
+    .card { background: #fff; padding: 16px; border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,0.08); margin-bottom: 14px; max-width: 640px; }
+    .hint { font-size: 12px; color: #888; margin: 4px 0 0; line-height: 1.6; }
+    label.field { display: block; font-size: 13px; color: #555; margin: 12px 0 4px; font-weight: bold; }
+    label.field:first-child { margin-top: 0; }
+    input[type=text], textarea { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 16px; font-family: inherit; }
+    textarea { min-height: 180px; resize: vertical; line-height: 1.6; }
+    .check { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; margin: 16px 0 0; cursor: pointer; }
+    .check input { width: 18px; height: 18px; margin-top: 2px; accent-color: #d94f7d; }
+    .btn { display: inline-block; padding: 8px 18px; border: none; border-radius: 20px; background: #d94f7d; color: #fff; font-weight: bold; cursor: pointer; font-size: 14px; text-decoration: none; }
+    .btn.sub { background: #fff; color: #d94f7d; border: 2px solid #e99abd; padding: 6px 16px; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 18px; }
+  </style>
+</head>
+<body>
+
+  <div class="topBar">
+    <h1>{% if item %}お知らせの編集{% else %}お知らせの作成{% endif %}</h1>
+    <form method="post" action="{{ url_for('admin.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="logoutBtn" type="submit">ログアウト（{{ admin.username }}）</button>
+    </form>
+  </div>
+
+  <nav class="nav">
+    <a href="{{ url_for('admin_home.home') }}">← 管理者ホーム</a>
+    <a href="{{ url_for('announcement_admin.admin_index') }}">← お知らせ管理にもどる</a>
+  </nav>
+
+  {% with messages = get_flashed_messages() %}
+    {% for m in messages %}<div class="flashMsg">{{ m }}</div>{% endfor %}
+  {% endwith %}
+
+  <form class="card" method="post"
+        action="{% if item %}{{ url_for('announcement_admin.admin_edit', announcement_id=item.id) }}{% else %}{{ url_for('announcement_admin.admin_new') }}{% endif %}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <label class="field" for="title">タイトル（{{ title_max }}文字まで）</label>
+    <input type="text" id="title" name="title" maxlength="{{ title_max }}" value="{{ form.title }}" required>
+
+    <label class="field" for="body">本文（{{ body_max }}文字まで）</label>
+    <textarea id="body" name="body" maxlength="{{ body_max }}" required>{{ form.body }}</textarea>
+    <p class="hint">改行はそのまま表示されます。</p>
+
+    <label class="check">
+      <input type="checkbox" name="is_published" value="1" {% if form.publish %}checked{% endif %}>
+      <span>公開する（チェックを外すと、会員には見えません）<br>
+        <span class="hint">公開すると、ログイン中の会員全員のスマホの「お知らせ」アイコンに、未読の数字が出ます。</span></span>
+    </label>
+
+    {% if item and item.published_at %}
+      <p class="hint">投稿日時：最初に公開した日時が、会員への表示に使われます。</p>
+    {% endif %}
+
+    <div class="actions">
+      <button class="btn" type="submit">{% if item %}更新する{% else %}保存する{% endif %}</button>
+      <a class="btn sub" href="{{ url_for('announcement_admin.admin_index') }}">キャンセル</a>
+    </div>
+  </form>
+
+</body>
+</html>

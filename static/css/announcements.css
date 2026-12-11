@@ -1,0 +1,103 @@
+/* ============================================================
+   static/css/announcements.css
+   ------------------------------------------------------------
+   お知らせ画面（templates/announcements.html）専用。
+   見た目は、お問い合わせ・アンケート画面（static/css/feedback.css）のピンク系にそろえる。
+   ほかの画面のCSSには触れない。
+============================================================ */
+:root {
+  --an-pink: #e99abd;
+  --an-pink-deep: #d94f7d;
+  --an-pink-soft: #f8d8e7;
+  --an-text: #6b4b5a;
+}
+.anBody {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "Zen Kaku Gothic New", sans-serif;
+  background: radial-gradient(circle at center, #ffffff 0%, #f8e6ef 45%, #f3d5e4 100%);
+  padding: 16px;
+  box-sizing: border-box;
+  color: var(--an-text);
+}
+.anCard {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 20px;
+  border: 2px solid rgba(233, 154, 189, 0.6);
+  box-shadow: 0 20px 50px rgba(200, 120, 160, 0.2);
+  padding: 24px 20px;
+  box-sizing: border-box;
+}
+.anTitle { margin: 0 0 14px; text-align: center; font-size: 18px; font-weight: 700; color: var(--an-pink-deep); }
+
+.anList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.anItem {
+  border: 1px solid rgba(233, 154, 189, 0.5);
+  border-radius: 12px;
+  background: #fff;
+  overflow: hidden;
+}
+.anItem.isUnread { border-color: var(--an-pink); background: #fff8fb; }
+
+/* 題名の行（押すと本文が開く） */
+.anHead {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  position: relative;
+  padding: 10px 32px 10px 12px;     /* 右は ▼ の場所 */
+  border: none;
+  background: none;
+  font-family: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.anHead::after {             /* 開いているか分かる小さな印 */
+  content: "▼";
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  margin-top: -7px;
+  font-size: 10px;
+  color: var(--an-pink-deep);
+  transition: transform .15s ease;
+}
+.anHead[aria-expanded="true"]::after { transform: rotate(180deg); }
+/* 1行目：NEW と題名、2行目：日付（題名の長さにかかわらず、同じ並びにする） */
+.anHead:focus-visible { outline: 2px solid var(--an-pink-deep); outline-offset: -2px; border-radius: 12px; }
+
+.anNew {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--an-pink-deep);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+.anNew[hidden] { display: none; }
+.anItemTitle { flex: 1 1 0; font-size: 14px; font-weight: 700; line-height: 1.5; word-break: break-word; }
+.anDate { flex: 0 0 100%; order: 3; font-size: 11px; opacity: 0.8; }
+
+/* 本文：管理画面で書いた改行をそのまま見せる */
+.anBodyText {
+  margin: 0 12px;
+  padding: 10px 2px 14px;
+  border-top: 1px dashed rgba(233, 154, 189, 0.5);
+  font-size: 13px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.anBodyText[hidden] { display: none; }
+
+.anEmpty { text-align: center; font-size: 13px; margin: 8px 0; }
+.anBack { text-align: center; font-size: 12px; margin: 16px 0 0; }
+.anBack a { color: var(--an-pink-deep); }

@@ -1,0 +1,15 @@
+{% extends "admin/shop/base.html" %}
+{% set nav = '' %}
+{% block title %}準備が必要です{% endblock %}
+
+{% block content %}
+  <div class="card" style="max-width:640px">
+    <h2 style="margin-top:0">ショップ用のデータの置き場所が、まだ作られていません</h2>
+    <p style="font-size:14px;line-height:1.8">
+      データベースに、ショップ用のテーブル（shop_categories / shop_items）がありません。<br>
+      マイグレーション <code>d5a2b8e41f07</code> を、このデータベースに適用してください
+      （<code>flask db upgrade</code>）。適用すると、この画面が使えるようになります。
+    </p>
+    <p class="hint">既存の会員・管理者のデータは、この作業で消えたり、変わったりしません（新しいテーブルが2つ増えるだけです）。</p>
+  </div>
+{% endblock %}

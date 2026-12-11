@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>お知らせ管理 - ミラー</title>
+  <style>
+    body { font-family: sans-serif; background: #f8f2f7; margin: 0; padding: 24px; color: #333; }
+    h1 { font-size: 20px; margin: 0; }
+    a { color: #a85d7e; }
+    .topBar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 12px; flex-wrap: wrap; }
+    .topBar form { margin: 0; }
+    .logoutBtn { font-size: 13px; color: #a85d7e; background: none; border: none; cursor: pointer; text-decoration: underline; }
+    .nav { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .nav a { font-size: 13px; text-decoration: none; padding: 6px 14px; border-radius: 18px; background: #fff; border: 1px solid #ecc9da; }
+    .flashMsg { background: #ffe3ee; color: #a85d7e; padding: 8px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 14px; }
+    .btn { display: inline-block; padding: 7px 16px; border: none; border-radius: 20px; background: #d94f7d; color: #fff; font-weight: bold; cursor: pointer; font-size: 13px; text-decoration: none; }
+    .btn.sub { background: #fff; color: #d94f7d; border: 2px solid #e99abd; padding: 5px 14px; }
+    .btn.danger { background: #fff; color: #b03a5b; border: 2px solid #e8a0b4; padding: 5px 14px; }
+    .list { max-width: 820px; }
+    .item { background: #fff; padding: 14px 16px; border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,0.08); margin-bottom: 12px; }
+    .item h2 { font-size: 16px; margin: 0 0 6px; word-break: break-word; }
+    .meta { font-size: 12px; color: #888; line-height: 1.8; }
+    .badge { display: inline-block; font-size: 11px; padding: 2px 10px; border-radius: 10px; margin-right: 6px; font-weight: bold; vertical-align: middle; }
+    .badge.on { background: #e1f5e8; color: #2f7d46; }
+    .badge.off { background: #eee; color: #777; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+    .actions form { margin: 0; }
+    .empty { background: #fff; padding: 24px; border-radius: 12px; text-align: center; color: #888; max-width: 820px; }
+  </style>
+</head>
+<body>
+
+  <div class="topBar">
+    <h1>お知らせ管理</h1>
+    <form method="post" action="{{ url_for('admin.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="logoutBtn" type="submit">ログアウト（{{ admin.username }}）</button>
+    </form>
+  </div>
+
+  <nav class="nav">
+    <a href="{{ url_for('admin_home.home') }}">← 管理者ホーム</a>
+    <a href="{{ url_for('announcement_admin.admin_new') }}">＋ 新しいお知らせを作る</a>
+  </nav>
+
+  {% with messages = get_flashed_messages() %}
+    {% for m in messages %}<div class="flashMsg">{{ m }}</div>{% endfor %}
+  {% endwith %}
+
+  {% if rows %}
+  <div class="list">
+    {% for r in rows %}
+    <div class="item">
+      <h2>
+        {% if r.published %}<span class="badge on">公開中</span>{% else %}<span class="badge off">非公開</span>{% endif %}{{ r.title }}
+      </h2>
+      <div class="meta">
+        投稿日時：{% if r.posted %}{{ r.posted }}{% else %}（まだ公開していません）{% endif %}
+        ／ 作成：{{ r.created }}
+        ／ 既読：{{ r.readers }}人
+      </div>
+      <div class="actions">
+        <a class="btn sub" href="{{ url_for('announcement_admin.admin_edit', announcement_id=r.id) }}">編集</a>
+        <form method="post" action="{{ url_for('announcement_admin.admin_toggle', announcement_id=r.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn sub" type="submit">{% if r.published %}非公開にする{% else %}公開する{% endif %}</button>
+        </form>
+        <form method="post" action="{{ url_for('announcement_admin.admin_delete', announcement_id=r.id) }}"
+              onsubmit="return confirm('このお知らせを削除します。元に戻せません。よろしいですか？');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn danger" type="submit">削除</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">まだお知らせはありません。<br>「＋ 新しいお知らせを作る」から作成できます。</div>
+  {% endif %}
+
+</body>
+</html>

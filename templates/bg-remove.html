@@ -1,0 +1,1615 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>背景透明化 | ミラー</title>
+<link rel="icon" type="image/png" sizes="48x48" href="/static/icons/favicon48.ico">
+ <link rel="icon" type="image/png" sizes="32x32" href="/static/icons/favicon32.ico">
+ <link rel="icon" type="image/png" sizes="16x16" href="/static/icons/favicon16.ico">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#101319;
+    --panel:#1B2029;
+    --panel-alt:#232A36;
+    --paper:#EDEAE2;
+    --muted:#8891A3;
+    --person:#C98A3C;
+    --cloth:#4C8C82;
+    --danger:#C4573F;
+    --line:rgba(237,234,226,0.09);
+    --radius-s:10px;
+    --radius-m:16px;
+    --radius-l:22px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    background:var(--ink);
+    color:var(--paper);
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    display:flex;
+    justify-content:center;
+  }
+  h1,h2,h3,.chip{font-family:'Space Grotesk',sans-serif;}
+
+  #shell{
+    width:100%;
+    max-width:430px;
+    min-height:100vh;
+    background:var(--ink);
+    display:flex;
+    flex-direction:column;
+    border-left:1px solid var(--line);
+    border-right:1px solid var(--line);
+  }
+
+  header{
+    padding:20px 18px 14px;
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    border-bottom:1px solid var(--line);
+    flex-shrink:0;
+  }
+  header .titles h1{margin:0;font-size:21px;font-weight:700;}
+  header .titles p{margin:4px 0 0;font-size:12.5px;color:var(--muted);line-height:1.5;max-width:260px;}
+  .icon-btn{
+    width:34px;height:34px;flex-shrink:0;border-radius:50%;
+    border:1px solid var(--line);background:var(--panel);color:var(--paper);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;
+    text-decoration:none;
+  }
+  .icon-btn:hover{background:var(--panel-alt);}
+
+  main{flex:1;overflow-y:auto;padding:16px 18px 32px;}
+
+  /* ---- ストレージから選ぶ ---- */
+  .filters{display:flex;gap:6px;margin-bottom:12px;}
+  .chip{
+    padding:6px 13px;border-radius:999px;border:1px solid var(--line);
+    background:transparent;color:var(--muted);font-size:12.5px;font-weight:500;cursor:pointer;
+  }
+  .chip[data-active="true"]{background:var(--paper);color:var(--ink);border-color:var(--paper);}
+
+  .count-line{font-size:12px;color:var(--muted);margin:2px 2px 12px;}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;}
+  .thumb{
+    position:relative;aspect-ratio:1/1;border-radius:var(--radius-s);overflow:hidden;
+    background:var(--panel);border:1px solid var(--line);cursor:pointer;
+  }
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+  .thumb .type-dot{position:absolute;left:6px;bottom:6px;width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 2px rgba(16,19,25,0.7);}
+
+  /* ---- 端末（スマホ・PC）から選ぶ ---- */
+  .device-box{margin:0 0 14px;padding:12px;border:1px dashed var(--line);border-radius:var(--radius-m);background:var(--panel);}
+  .device-btn{
+    display:block;width:100%;text-align:center;border:none;border-radius:var(--radius-s);padding:12px 14px;
+    background:var(--panel-alt);color:var(--paper);cursor:pointer;
+    font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13px;
+  }
+  .device-btn:hover{background:#2c3544;}
+  .device-hint{font-size:12px;color:var(--muted);margin:8px 2px 0;line-height:1.6;}
+  .visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);border:0;}
+
+  .empty{margin-top:60px;text-align:center;color:var(--muted);padding:0 24px;}
+  .empty .glyph{font-size:34px;margin-bottom:14px;opacity:.7;}
+  .empty h3{color:var(--paper);font-size:15px;margin:0 0 8px;font-weight:600;}
+  .empty p{font-size:13px;line-height:1.7;margin:0;}
+
+  /* ---- エディタ ---- */
+  .editor-card{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-m);
+    padding:14px;margin-bottom:14px;
+  }
+  .editor-card h3{margin:0 0 10px;font-size:14px;}
+  .canvas-wrap{
+    position:relative;
+    width:100%;
+    aspect-ratio:10/11;   /* 下の端に指を置く場所（FINGER_ZONE_PX）を取るため、正方形より少し縦長にする */
+    border-radius:var(--radius-s);
+    overflow:hidden;
+    border:1px solid var(--line);
+    background-image:
+      linear-gradient(45deg, #33394a 25%, transparent 25%),
+      linear-gradient(-45deg, #33394a 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #33394a 75%),
+      linear-gradient(-45deg, transparent 75%, #33394a 75%);
+    background-size:20px 20px;
+    background-position:0 0, 0 10px, 10px -10px, -10px 0px;
+    background-color:#1c202a;
+  }
+  .canvas-wrap canvas{
+    position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
+  }
+  .field{margin:14px 0;}
+  .field label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px;}
+  .field input[type=range]{width:100%;accent-color:var(--cloth);}
+
+  .row-actions{display:flex;gap:9px;flex-wrap:wrap;}
+  .row-actions button{
+    border:none;border-radius:var(--radius-s);padding:11px 14px;
+    font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:12.5px;cursor:pointer;
+  }
+  .btn-cloth{background:var(--cloth);color:#0A1817;}
+  .btn-person{background:var(--person);color:#1B1204;}
+  .btn-ghost{background:var(--panel-alt);color:var(--paper);}
+  .btn-ghost:disabled, .btn-cloth:disabled{opacity:.4;cursor:not-allowed;}
+
+  .meta-line{font-size:12px;color:var(--muted);margin-top:10px;}
+
+  /* ---- 手動修正（追加分） ---- */
+  .canvas-wrap{touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair;}
+  #editCanvas{
+    position:absolute;left:0;top:0;inset:auto;width:auto;height:auto;max-width:none;
+    transform-origin:0 0;
+    /* 透明な所が分かるように、市松模様を敷く */
+    background-image:conic-gradient(#5b6272 25%, #3f4655 0 50%, #5b6272 0 75%, #3f4655 0);
+    background-size:16px 16px;
+  }
+  #selCanvas{
+    position:absolute;left:0;top:0;inset:auto;width:auto;height:auto;max-width:none;
+    transform-origin:0 0;pointer-events:none;
+  }
+  #brushCursor.touch::after{   /* スマホ用カーソル：中心の点（細かい位置合わせ用） */
+    content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;
+    border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.6);
+  }
+  #brushCursor{
+    position:absolute;left:0;top:0;display:none;pointer-events:none;
+    border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.6);
+    transform:translate(-50%,-50%);
+  }
+  .tool-row{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 0;}
+  .tool-row .chip{padding:7px 14px;}
+  .tool-row2{margin-top:10px;}
+  .row-break{flex-basis:100%;height:0;}       /* パソコン：拡大・縮小は次の行にまとめる */
+  .hint-line{font-size:11.5px;color:var(--muted);margin:8px 0 0;line-height:1.6;}
+
+  /* ---- スマホの「下の段」と「めくって出す操作の板」で使う部品（パソコンでは出さない） ---- */
+  .mode-bar, .ctl-scrim, .ctl-head{display:none;}
+
+  /* ---- スマホの幅のときだけ：画像の表示を大きくする（パソコンは今までどおり） ---- */
+  @media (max-width: 600px){
+    main{padding:8px 6px 32px;}                 /* 左右の余白を詰めて、画像を横に広げる */
+    .editor-card{padding:10px 4px;}
+    .canvas-wrap{
+      aspect-ratio:auto;
+      height:max(360px, 64vh);
+      height:max(360px, 64svh);                  /* 画面の高さの約3分の2（このあと JS で、下の段の上までちょうどに合わせる） */
+    }
+
+    /* 下の段：画面の一番下にいつも見えている（スクロールしなくても届く） */
+    .mode-bar{
+      display:block;
+      position:fixed;left:0;right:0;bottom:0;z-index:40;
+      padding:0 12px calc(10px + env(safe-area-inset-bottom, 0px));
+      background:var(--panel);border-top:1px solid var(--line);border-radius:16px 16px 0 0;
+    }
+    /* 「操作切り替え」のつまみ：上にめくる（または押す）と、操作の板が出る */
+    .sheet-handle{
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+      width:100%;min-height:40px;padding:6px 0 4px;border:none;background:transparent;
+      color:var(--muted);font-family:inherit;font-size:12px;cursor:pointer;
+      touch-action:none;user-select:none;-webkit-user-select:none;
+    }
+    .sheet-handle::before{content:"";width:40px;height:4px;border-radius:2px;background:var(--muted);opacity:.7;}
+    .bar-row{display:flex;align-items:center;gap:8px;}
+    .bar-row[hidden]{display:none;}
+    .ctl-panel .pc-only{display:none;}         /* 「AIで切り抜く」は、スマホでは下の段に出す */
+    .bar-status{
+      position:absolute;left:10px;right:10px;bottom:calc(100% + 6px);margin:0;
+      padding:8px 12px;border-radius:var(--radius-s);background:rgba(20,22,28,.92);border:1px solid var(--line);
+      color:var(--paper);font-size:12px;line-height:1.5;
+    }
+    .bar-status[hidden]{display:none;}
+    .bar-row button{
+      min-height:44px;border:none;border-radius:var(--radius-s);padding:0 14px;
+      font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:14px;cursor:pointer;
+    }
+    .bar-row .grow{flex:1;}
+    .bar-row button:disabled{opacity:.4;cursor:not-allowed;}
+    .bar-row .chip-like[data-active="true"]{background:var(--paper);color:var(--ink);}
+    main{padding-bottom:110px;}                  /* 下の段に、画面の中身が隠れないように */
+
+    /* 操作の板：下からめくれるように出る */
+    .ctl-panel{
+      position:fixed;left:0;right:0;bottom:0;z-index:50;
+      max-height:56vh;max-height:56svh;overflow-y:auto;overscroll-behavior:contain;   /* 上の半分ほどは画像が見えたまま */
+      background:var(--panel);border-top:1px solid var(--line);border-radius:18px 18px 0 0;
+      padding:0 14px calc(16px + env(safe-area-inset-bottom, 0px));
+      transform:translateY(105%);visibility:hidden;
+      transition:transform .28s ease, visibility 0s linear .28s;
+    }
+    .editor-card[data-ui="ops"] .ctl-panel{transform:translateY(0);visibility:visible;transition:transform .28s ease;}
+    .ctl-panel.dragging{transition:none !important;visibility:visible;}
+    .ctl-head{display:block;position:sticky;top:0;z-index:1;background:var(--panel);}
+    /* 板が出ている間は、画像に薄い幕をかけて、触っても変わらないようにする（幕を押すと板が下がる） */
+    .editor-card[data-ui="ops"] .ctl-scrim{display:block;position:fixed;inset:0;z-index:45;background:rgba(0,0,0,0.35);}
+    @media (prefers-reduced-motion: reduce){
+      .ctl-panel, .editor-card[data-ui="ops"] .ctl-panel{transition:none;}
+    }
+  }
+
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translateX(-50%);
+    background:var(--paper);color:var(--ink);padding:9px 16px;border-radius:999px;
+    font-size:12.5px;font-weight:600;opacity:0;pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease;z-index:40;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(-4px);}
+</style>
+</head>
+<body>
+<div id="shell">
+  <header>
+    <div class="titles">
+      <h1>背景透明化</h1>
+      <p>端末またはストレージから画像を選んで、背景を透明にします</p>
+    </div>
+    <a class="icon-btn" href="/storage-place" title="ストレージへ戻る">×</a>
+  </header>
+
+  <main id="main"></main>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<!-- 新ストレージ(V2)：ルナ・合成と同じ、ログイン中の本人の画像（人物・服）を読み書きする -->
+<script src="/static/js/mirror-storage-v2.js"></script>
+<!-- 30分ルールの共通部品（下の画面用スクリプトより前に読み込む） -->
+<script src="/static/js/synthesis-work-state.js"></script>
+<!-- AIで切り抜く（押したときに初めてAIを読み込む） -->
+<script src="/static/js/bg-ai-cut.js?v=1"></script>
+
+<script>
+(function(){
+  "use strict";
+
+  // 画像の種類は新ストレージ(V2)と同じ：person（人物）/ outfit（服）
+  const TYPE_LABEL = { person: "人物", outfit: "服" };
+
+  // 端末から取り込む画像の上限（長い辺のpx）。スマホの写真は大きいので、取り込み時に縮める
+  const DEVICE_MAX_SIDE = 1600;
+  const DEVICE_MAX_BYTES = 20 * 1024 * 1024;
+
+  const state = {
+    loading: true,
+    images: [],
+    filterType: "outfit", // このアプリは服の透明化が主目的なので、既定は「服」
+    sourceImage: null,      // 選択した元画像
+    resultDataUrl: null,    // 透明化した結果（保存の直前に作る透明PNG）
+    tolerance: 32,
+    processing: false,
+    aiRunning: false,       // 「AIで切り抜く」の処理中
+    saving: false
+  };
+
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, c=>({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    }[c]));
+  }
+
+  function showToast(msg){
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(()=> t.classList.remove("show"), 1800);
+  }
+
+  function getQueryImageId(){
+    const params = new URLSearchParams(window.location.search);
+    return params.get("imageId");
+  }
+
+  /* ---------------- 背景透明化アルゴリズム ----------------
+   * 「簡易な色キー処理」：画像の外周（ふち）を1周サンプリングして
+   * 背景色の平均値を求め、外周から連結している範囲だけを
+   * その色に近い順にたどって透明化する（フラッドフィル）。
+   * 被写体の内部に似た色があっても、外周とつながっていなければ
+   * 透明にはならない。単色〜ほぼ単色の背景を想定した簡易実装。
+   * ------------------------------------------------------------- */
+
+  /* ALGO_START */
+  // data: Uint8ClampedArray（RGBA, width*height*4）を直接書き換える。
+  // canvas/Imageに依存しない純粋な処理にしてあるので、単体テストしやすい。
+  function floodFillTransparentInPlace(data, width, height, tolerance){
+    let rSum=0, gSum=0, bSum=0, count=0;
+    function sample(x,y){
+      const i = (y*width+x)*4;
+      rSum += data[i]; gSum += data[i+1]; bSum += data[i+2]; count++;
+    }
+    for(let x=0; x<width; x++){ sample(x,0); sample(x,height-1); }
+    for(let y=0; y<height; y++){ sample(0,y); sample(width-1,y); }
+    const refR = rSum/count, refG = gSum/count, refB = bSum/count;
+
+    const threshold = (tolerance/100) * 300; // 0-100 -> 0-300 のRGB距離しきい値
+
+    function isBg(i){
+      const dr = data[i]-refR, dg = data[i+1]-refG, db = data[i+2]-refB;
+      return Math.sqrt(dr*dr+dg*dg+db*db) <= threshold;
+    }
+
+    const visited = new Uint8Array(width*height);
+    const stack = [];
+
+    function pushIfBg(x,y){
+      if(x<0||y<0||x>=width||y>=height) return;
+      const p = y*width+x;
+      if(visited[p]) return;
+      const i = p*4;
+      if(!isBg(i)) return;
+      visited[p] = 1;
+      stack.push(p);
+    }
+
+    for(let x=0; x<width; x++){ pushIfBg(x,0); pushIfBg(x,height-1); }
+    for(let y=0; y<height; y++){ pushIfBg(0,y); pushIfBg(width-1,y); }
+
+    while(stack.length){
+      const p = stack.pop();
+      const i = p*4;
+      data[i+3] = 0; // 透明化
+      const x = p % width, y = (p / width) | 0;
+      pushIfBg(x-1,y); pushIfBg(x+1,y); pushIfBg(x,y-1); pushIfBg(x,y+1);
+    }
+
+    return data;
+  }
+  /* ALGO_END */
+
+  /* ---------------- 手動修正（消す／戻す） ----------------
+   * ・元画像（ed.orig）は一切書き換えない。
+   * ・「どこが透明か」は、別に持つマスク（ed.mask：0=透明〜255=見える）で管理する。
+   *   表示と保存は「元画像の色 × マスク」から作る。
+   *   消す＝マスクを0へ、戻す＝マスクを255へ（元画像から復元）。
+   * ・取り消しは、変えた範囲の「変更前のマスク」を残して行う。
+   * ------------------------------------------------------------- */
+
+  const MAX_SIDE = 2048;                  // 大きすぎる写真は、この大きさに縮めて扱う
+  const MAX_ZOOM = 16;
+  // スマホ用カーソル：指の接触位置から、カーソルまでの距離（画面上のpx。拡大率に関係なく一定）。
+  // 実機で調整するときは、この数字を変えるか、URLの末尾に ?cursorOffset=70 のように付けて試せる。
+  const TOUCH_CURSOR_OFFSET_PX = (function(){
+    const raw = new URLSearchParams(window.location.search).get("cursorOffset");
+    const v = (raw === null || raw === "") ? NaN : Number(raw);   // 指定が無いときは、標準の42px
+    return (isFinite(v) && v >= 0 && v <= 300) ? v : 42;   // 50 → 30 → 42（実機で試して決めた距離）
+  })();
+  // 編集の画面のいちばん下に、画像を置かない帯（px）。スマホは丸が指の上に出るので、
+  // 画像の下の端をなぞるには、画像より下に指を置く場所が要る。
+  // 長さは「丸と指の距離＋10px」で自動で決める（?cursorOffset=… で距離を変えて試しても、いちばん下まで届く）。
+  const FINGER_ZONE_PX = TOUCH_CURSOR_OFFSET_PX + 10;
+  const TOUCH_MOVE_START_PX = 3;
+  const TAP_MOVE_MAX_PX = 10;   // 範囲選択：指がこれより動いたら、タップとみなさない
+  // 範囲選択（投げ縄）の丸カーソル「大」の大きさ：「小」（＝消しゴムのブラシの大きさ）の何倍にするか。
+  // 実機で大きさを調整するときは、この数字だけ変える。
+  const LASSO_LARGE_SCALE = 1.6;          // 指がこれだけ動いたら、描き始める（置いただけでは描かない）
+  const UNDO_BYTES_LIMIT = 48 * 1024 * 1024;
+
+  const ed = {
+    srcId: null, ready: false, token: 0,
+    w: 0, h: 0, orig: null, out: null, mask: null,
+    ctx: null, canvas: null, wrap: null, cursor: null,
+    tool: "erase", brushScreen: 14,   // ブラシの大きさ（画面の上のpx）。画像の上の大きさ（ed.brush）は、拡大率から計算する
+    fit: 1, zoom: 1, tx: 0, ty: 0,
+    history: [], histBytes: 0,
+    pointers: new Map(), mode: null, lock: false,
+    stroke: null, pan: null, pinch: null,
+    // 範囲選択（タップ）：sel=選択された画素(1)、selSeeds=タップした画像上の位置（何か所でも。選択に足していく）
+    //   selCut=「選択を削る」で外した画素(1)。強さを変えて選び直しても、外した所は外れたまま
+    touchDown: null,   // スマホ用カーソル：指を置いた位置（動き出すまで、描かない）
+    selCanvas: null, selCtx: null, sel: null, selSeeds: [], selCut: null, selCount: 0,
+    tap: null,           // 範囲選択：指（マウス）を置いた位置。動かさずに離したら「タップ」として選ぶ
+    lassoSize: "small",  // 「選択を削る」の丸カーソル：small（小）/ large（大）
+    selMode: "add",      // 範囲選択：add（タップで選ぶ）/ cut（なぞった所を選択から外す＝「選択を削る」）
+    cut: null            // 「選択を削る」でなぞっている途中の、ひとつ前の位置（画像の上）
+  };
+
+  // 画像の上でのブラシの大きさ（px）＝ 画面の上の大きさ ÷ 拡大率。
+  // 拡大すると、画面の上では同じ大きさの丸のまま、画像の上では細いブラシになる（細かいところを塗れる）。
+  Object.defineProperty(ed, "brush", {
+    get(){ return Math.max(1, ed.brushScreen / ((ed.fit * ed.zoom) || 1)); }
+  });
+
+  function loadImageElement(dataUrl){
+    return new Promise((resolve, reject)=>{
+      const img = new Image();
+      img.onload = ()=> resolve(img);
+      img.onerror = reject;
+      img.src = dataUrl;
+    });
+  }
+
+  async function loadEditorImage(src){
+    const token = ++ed.token;
+    ed.history = []; ed.histBytes = 0;
+    ed.pointers.clear(); ed.mode = null; ed.lock = false; ed.stroke = null;
+    try{
+      const img = await loadImageElement(src.dataUrl);
+      if(token !== ed.token) return;
+      const nw = img.naturalWidth, nh = img.naturalHeight;
+      const sc = Math.min(1, MAX_SIDE / Math.max(nw, nh));
+      const w = Math.max(1, Math.round(nw * sc)), h = Math.max(1, Math.round(nh * sc));
+
+      const off = document.createElement("canvas");
+      off.width = w; off.height = h;
+      const octx = off.getContext("2d");
+      octx.drawImage(img, 0, 0, w, h);
+      const data = octx.getImageData(0, 0, w, h).data;   // 画像が外部のものだと、ここで失敗する
+
+      ed.w = w; ed.h = h;
+      ed.orig = new Uint8ClampedArray(data);              // 元画像：以後、変更しない
+      ed.out = new ImageData(new Uint8ClampedArray(data), w, h);
+      ed.mask = new Uint8Array(w * h).fill(255);
+      ed.canvas.width = w; ed.canvas.height = h;
+      ed.ctx = ed.canvas.getContext("2d");
+      ed.ctx.putImageData(ed.out, 0, 0);
+      ed.selCanvas.width = w; ed.selCanvas.height = h;
+      ed.selCtx = ed.selCanvas.getContext("2d");
+      ed.sel = null; ed.selSeeds = []; ed.selCut = null; ed.selCount = 0; ed.tap = null;
+
+      const side = Math.max(w, h);
+      ed.zoom = 1;
+      ed.fit = computeFit();
+      // 最初の大きさと上限は、今までと同じ見え方（全体表示のとき、画像の4%・20%）を画面の上のpxにしたもの
+      ed.brushScreen = Math.max(4, Math.round(side * 0.04 * ed.fit));
+      const range = document.getElementById("brushRange");
+      range.min = "2";
+      range.max = String(Math.max(40, Math.round(side * 0.2 * ed.fit)));
+      range.value = String(ed.brushScreen);
+
+      applyView();
+      ed.ready = true;
+    }catch(e){
+      console.error(e);
+      if(token === ed.token) showToast("この画像は編集できませんでした");
+    }
+    updateEditorUI();
+  }
+
+  function computeFit(){
+    return Math.min(ed.wrap.clientWidth / ed.w, usableHeight() / ed.h);
+  }
+  // 画像を置ける高さ（いちばん下の、指を置く帯を除く）
+  function usableHeight(){
+    return Math.max(1, ed.wrap.clientHeight - FINGER_ZONE_PX);
+  }
+
+  /* ---- 表示（拡大・移動） ---- */
+  function clampView(){
+    const k = ed.fit * ed.zoom;
+    const Wc = ed.wrap.clientWidth, Hc = usableHeight();   // 縦は、指を置く帯を除いた高さで収める
+    const iw = ed.w * k, ih = ed.h * k;
+    ed.tx = iw <= Wc ? (Wc - iw) / 2 : Math.min(0, Math.max(Wc - iw, ed.tx));
+    ed.ty = ih <= Hc ? (Hc - ih) / 2 : Math.min(0, Math.max(Hc - ih, ed.ty));
+  }
+  function applyView(){
+    clampView();
+    const k = ed.fit * ed.zoom;
+    ed.canvas.style.transform = `translate(${ed.tx}px, ${ed.ty}px) scale(${k})`;
+    ed.canvas.style.backgroundSize = `${16 / k}px ${16 / k}px`;   // 市松模様は、拡大しても同じ大きさに見せる
+    ed.canvas.style.imageRendering = k >= 3 ? "pixelated" : "auto";
+    if(ed.selCanvas){   // 範囲選択の表示も、同じ拡大・移動にそろえる（位置がずれない）
+      ed.selCanvas.style.transform = ed.canvas.style.transform;
+      ed.selCanvas.style.imageRendering = ed.canvas.style.imageRendering;
+    }
+    const zl = document.getElementById("zoomLabel");
+    if(zl) zl.textContent = ed.zoom <= 1.001 ? "全体" : "×" + ed.zoom.toFixed(1);
+    updateCursorSize();
+  }
+  function zoomAt(cx, cy, newZoom){
+    newZoom = Math.min(MAX_ZOOM, Math.max(1, newZoom));
+    const k0 = ed.fit * ed.zoom;
+    const px = (cx - ed.tx) / k0, py = (cy - ed.ty) / k0;   // 画面の点が指している、画像上の位置
+    ed.zoom = newZoom;
+    const k1 = ed.fit * ed.zoom;
+    ed.tx = cx - px * k1; ed.ty = cy - py * k1;
+    applyView();
+  }
+
+  /* ---- 座標：指やマウスの位置 → 画像上の位置（拡大中もずれない） ---- */
+  function wrapPoint(e){
+    const r = ed.wrap.getBoundingClientRect();
+    return { x: e.clientX - r.left - ed.wrap.clientLeft, y: e.clientY - r.top - ed.wrap.clientTop };
+  }
+  function toImage(p){
+    const k = ed.fit * ed.zoom;
+    return { x: (p.x - ed.tx) / k, y: (p.y - ed.ty) / k };
+  }
+
+  /* ---- ブラシ ---- */
+  function recomputeRect(x, y, w, h){
+    const { orig, mask, out, w: W } = ed;
+    for(let yy = y; yy < y + h; yy++){
+      let i = yy * W + x;
+      for(let xx = 0; xx < w; xx++, i++){
+        out.data[i * 4 + 3] = Math.round(orig[i * 4 + 3] * mask[i] / 255);
+      }
+    }
+    ed.ctx.putImageData(ed.out, 0, 0, x, y, w, h);
+  }
+
+  // 1回分の「点」を打つ。変わった範囲を返す（変わらなければ null）
+  function dab(cx, cy, tool){
+    const r = ed.brush / 2, f = 1;   // 縁は1pxだけなめらかにする（ブラシの円と、消える範囲がほぼ一致する）
+    const x0 = Math.max(0, Math.floor(cx - r - 1)), x1 = Math.min(ed.w - 1, Math.ceil(cx + r + 1));
+    const y0 = Math.max(0, Math.floor(cy - r - 1)), y1 = Math.min(ed.h - 1, Math.ceil(cy + r + 1));
+    if(x1 < x0 || y1 < y0) return null;
+    let minX = 1e9, minY = 1e9, maxX = -1, maxY = -1;
+    const { mask, orig, out, w: W } = ed;
+    for(let y = y0; y <= y1; y++){
+      for(let x = x0; x <= x1; x++){
+        const d = Math.sqrt((x + 0.5 - cx) * (x + 0.5 - cx) + (y + 0.5 - cy) * (y + 0.5 - cy));
+        const cov = (r - d) / f;
+        if(cov <= 0) continue;
+        const c = cov >= 1 ? 1 : cov;
+        const i = y * W + x;
+        let m = mask[i];
+        if(tool === "erase"){ const nm = 255 - Math.round(255 * c); if(nm < m) m = nm; }
+        else               { const nm = Math.round(255 * c);       if(nm > m) m = nm; }
+        if(m !== mask[i]){
+          mask[i] = m;
+          out.data[i * 4 + 3] = Math.round(orig[i * 4 + 3] * m / 255);
+          if(x < minX) minX = x; if(x > maxX) maxX = x;
+          if(y < minY) minY = y; if(y > maxY) maxY = y;
+        }
+      }
+    }
+    return maxX < 0 ? null : { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
+  }
+
+  function unionRect(a, b){
+    if(!a) return b; if(!b) return a;
+    const x0 = Math.min(a.x, b.x), y0 = Math.min(a.y, b.y);
+    const x1 = Math.max(a.x + a.w, b.x + b.w), y1 = Math.max(a.y + a.h, b.y + b.h);
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+
+  function startStroke(wp){
+    ed.mode = "stroke";
+    ed.stroke = { base: ed.mask.slice(), box: null, last: null, tool: ed.tool };
+    strokeTo(wp);
+  }
+  function strokeTo(wp){
+    const s = ed.stroke; if(!s) return;
+    const ip = toImage(wp);
+    let box = null;
+    if(!s.last){
+      box = dab(ip.x, ip.y, s.tool);
+    }else{
+      const dx = ip.x - s.last.x, dy = ip.y - s.last.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      const step = Math.max(1, ed.brush * 0.125);
+      const n = Math.max(1, Math.ceil(dist / step));
+      for(let i = 1; i <= n; i++){
+        box = unionRect(box, dab(s.last.x + dx * i / n, s.last.y + dy * i / n, s.tool));
+      }
+    }
+    s.last = ip;
+    if(box){
+      s.box = unionRect(s.box, box);
+      ed.ctx.putImageData(ed.out, 0, 0, box.x, box.y, box.w, box.h);
+    }
+  }
+  function endStroke(){
+    const s = ed.stroke; ed.stroke = null; ed.mode = null;
+    if(s && s.box) pushHistory(s.box, s.base);
+    updateEditorUI();
+  }
+  function cancelStroke(){
+    const s = ed.stroke; ed.stroke = null; ed.mode = null;
+    if(s && s.box){
+      ed.mask.set(s.base);
+      recomputeRect(s.box.x, s.box.y, s.box.w, s.box.h);
+    }
+  }
+
+  /* ---- 取り消し ---- */
+  function pushHistory(box, base){
+    const data = new Uint8Array(box.w * box.h);
+    for(let y = 0; y < box.h; y++){
+      const si = (box.y + y) * ed.w + box.x;
+      data.set(base.subarray(si, si + box.w), y * box.w);
+    }
+    ed.history.push({ x: box.x, y: box.y, w: box.w, h: box.h, data });
+    ed.histBytes += data.length;
+    while(ed.histBytes > UNDO_BYTES_LIMIT && ed.history.length > 1){
+      ed.histBytes -= ed.history.shift().data.length;
+    }
+  }
+  function undo(){
+    if(!ed.ready || ed.mode === "stroke" || !ed.history.length) return;
+    const e = ed.history.pop();
+    ed.histBytes -= e.data.length;
+    for(let y = 0; y < e.h; y++){
+      ed.mask.set(e.data.subarray(y * e.w, (y + 1) * e.w), (e.y + y) * ed.w + e.x);
+    }
+    recomputeRect(e.x, e.y, e.w, e.h);
+    updateEditorUI();
+  }
+  // マスク全体を入れ替える（自動透明化・元に戻す）。取り消しできるように履歴を残す
+  function setWholeMask(newMask){
+    const base = ed.mask.slice();
+    ed.mask.set(newMask);
+    recomputeRect(0, 0, ed.w, ed.h);
+    pushHistory({ x: 0, y: 0, w: ed.w, h: ed.h }, base);
+  }
+  function hasTransparency(){
+    if(!ed.ready) return false;
+    const m = ed.mask;
+    for(let i = 0; i < m.length; i++){ if(m[i] < 255) return true; }
+    return false;
+  }
+
+  /* ---- 指・マウスの操作 ---- */
+  // 「選択を削る」の丸カーソルの直径（画像の上のpx）。小＝消しゴムのブラシと同じ、大＝その LASSO_LARGE_SCALE 倍
+  function lassoDiameter(){
+    return ed.brush * (ed.lassoSize === "large" ? LASSO_LARGE_SCALE : 1);
+  }
+  function updateCursorSize(){
+    if(!ed.cursor || !ed.ready) return;
+    const d = (ed.tool === "wand" ? lassoDiameter() : ed.brush) * ed.fit * ed.zoom;
+    ed.cursor.style.width = d + "px"; ed.cursor.style.height = d + "px";
+  }
+  // ブラシの位置。指（touch）のときだけ、指より少し上にずらす。マウス・ペンは、そのままの位置
+  function brushPoint(e){
+    const p = wrapPoint(e);
+    if(e.pointerType === "touch") p.y -= TOUCH_CURSOR_OFFSET_PX;
+    return p;
+  }
+  function showCursor(wp){
+    if(!ed.cursor || ed.tool === "pan") return;
+    // 範囲選択は、タップで選ぶので丸カーソルは出さない。「選択を削る」の間だけ、消しゴムと同じ丸カーソルを使う
+    if(ed.tool === "wand" && !(ed.selMode === "cut" && ed.sel)){ hideCursor(); return; }
+    updateCursorSize();
+    ed.cursor.style.left = wp.x + "px"; ed.cursor.style.top = wp.y + "px";
+    ed.cursor.classList.toggle("touch", !!ed.touchDown);
+    ed.cursor.style.display = "block";
+  }
+  function hideCursor(){ if(ed.cursor) ed.cursor.style.display = "none"; }
+
+  function startPinch(){
+    const pts = [...ed.pointers.values()];
+    const r = ed.wrap.getBoundingClientRect();
+    const mx = (pts[0].x + pts[1].x) / 2 - r.left - ed.wrap.clientLeft;
+    const my = (pts[0].y + pts[1].y) / 2 - r.top - ed.wrap.clientTop;
+    const k = ed.fit * ed.zoom;
+    ed.pinch = { d0: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1, z0: ed.zoom,
+                 px: (mx - ed.tx) / k, py: (my - ed.ty) / k };
+    ed.mode = "pinch";
+    hideCursor();
+  }
+  function onPinchMove(){
+    const pts = [...ed.pointers.values()];
+    if(pts.length < 2 || !ed.pinch) return;
+    const r = ed.wrap.getBoundingClientRect();
+    const mx = (pts[0].x + pts[1].x) / 2 - r.left - ed.wrap.clientLeft;
+    const my = (pts[0].y + pts[1].y) / 2 - r.top - ed.wrap.clientTop;
+    const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+    ed.zoom = Math.min(MAX_ZOOM, Math.max(1, ed.pinch.z0 * d / ed.pinch.d0));
+    const k = ed.fit * ed.zoom;
+    ed.tx = mx - ed.pinch.px * k; ed.ty = my - ed.pinch.py * k;
+    applyView();
+  }
+
+  /* ---- 範囲選択（マジックワンド） ----
+   * タップした場所の色を基準に、つながっていて色が似た範囲だけを選ぶ（AIは使わない）。
+   * 色の近さの測り方と、許容値スライダーの効き方は、自動透明化と同じ。
+   * 選ぶのは「元画像の色」で、タップ位置から4方向につながる範囲だけ。
+   * 離れた所や、服の中にある同じ色は選ばない。選んだだけでは何も消えず、
+   * 「選択範囲を透明化」を押したときに、はじめてマスクを0にする（取り消し・戻すで復元できる）。
+   * ------------------------------------------------------------- */
+  function floodSelect(data, width, height, sx, sy, tolerance){
+    // 基準の色：タップ位置のまわり3×3の平均（1画素のノイズに引きずられないように）
+    let rs = 0, gs = 0, bs = 0, n = 0;
+    for(let dy = -1; dy <= 1; dy++){
+      for(let dx = -1; dx <= 1; dx++){
+        const x = sx + dx, y = sy + dy;
+        if(x < 0 || y < 0 || x >= width || y >= height) continue;
+        const i = (y * width + x) * 4;
+        rs += data[i]; gs += data[i + 1]; bs += data[i + 2]; n++;
+      }
+    }
+    const refR = rs / n, refG = gs / n, refB = bs / n;
+    const threshold = (tolerance / 100) * 300;          // 自動透明化と同じ：0-100 → RGB距離 0-300
+    const t2 = threshold * threshold;
+    const sel = new Uint8Array(width * height);
+    let count = 0;
+    const stack = [];
+    function near(p){
+      const i = p * 4;
+      const dr = data[i] - refR, dg = data[i + 1] - refG, db = data[i + 2] - refB;
+      return dr * dr + dg * dg + db * db <= t2;
+    }
+    function push(x, y){
+      if(x < 0 || y < 0 || x >= width || y >= height) return;
+      const p = y * width + x;
+      if(sel[p] || !near(p)) return;
+      sel[p] = 1; count++; stack.push(p);
+    }
+    const seed = sy * width + sx;
+    sel[seed] = 1; count++; stack.push(seed);            // タップした所は、必ず選ぶ
+    while(stack.length){
+      const p = stack.pop();
+      const x = p % width, y = (p / width) | 0;
+      push(x - 1, y); push(x + 1, y); push(x, y - 1); push(x, y + 1);
+    }
+    return { sel, count };
+  }
+
+  function drawSelection(){
+    const c = ed.selCtx; if(!c) return;
+    c.clearRect(0, 0, ed.w, ed.h);
+    if(!ed.sel) return;
+    const img = c.createImageData(ed.w, ed.h);
+    const d = img.data, sel = ed.sel, W = ed.w, H = ed.h;
+    for(let i = 0; i < sel.length; i++){
+      if(!sel[i]) continue;
+      const x = i % W, y = (i / W) | 0;
+      // 選択のふち（となりが選択されていない画素）は濃いめにして、服との境目が分かるようにする
+      const edge = (x > 0 && !sel[i - 1]) || (x < W - 1 && !sel[i + 1]) || (y > 0 && !sel[i - W]) || (y < H - 1 && !sel[i + W]);
+      const j = i * 4; d[j] = 255; d[j + 1] = 40; d[j + 2] = 120; d[j + 3] = edge ? 220 : 70;   // 薄いピンク＝消える場所
+    }
+    c.putImageData(img, 0, 0);
+  }
+  // タップした所それぞれから選び、全部を足し合わせる。「選択を削る」で外した所は、外したまま
+  function recomputeSelection(){
+    if(!ed.ready || !ed.selSeeds.length) return;
+    const n = ed.w * ed.h;
+    const sel = new Uint8Array(n);
+    for(const s of ed.selSeeds){
+      const r = floodSelect(ed.orig, ed.w, ed.h, s.x, s.y, state.tolerance);
+      for(let i = 0; i < n; i++) if(r.sel[i]) sel[i] = 1;
+    }
+    let count = 0;
+    const cut = ed.selCut;
+    for(let i = 0; i < n; i++){
+      if(sel[i] && cut && cut[i]) sel[i] = 0;
+      if(sel[i]) count++;
+    }
+    ed.sel = count ? sel : null; ed.selCount = count;
+    if(!count){ ed.selSeeds = []; ed.selCut = null; ed.selMode = "add"; }
+    drawSelection();
+    updateEditorUI();
+  }
+  function selectAt(wp){
+    const ip = toImage(wp);
+    const x = Math.floor(ip.x), y = Math.floor(ip.y);
+    if(x < 0 || y < 0 || x >= ed.w || y >= ed.h) return;    // 画像の外は無視
+    if(ed.sel && ed.sel[y * ed.w + x]) return;               // もう選ばれている所：そのまま
+    if(ed.selCut) ed.selCut[y * ed.w + x] = 0;               // 削った所をタップし直したら、そこからは選べるようにする
+    ed.selSeeds.push({ x, y });                              // 前の選択に足す
+    recomputeSelection();
+  }
+  function clearSelection(){
+    ed.sel = null; ed.selSeeds = []; ed.selCut = null; ed.selCount = 0;
+    ed.selMode = "add"; ed.cut = null;          // 選択が無くなったら、「タップで選ぶ」に戻す
+    drawSelection();
+    updateEditorUI();
+  }
+  function applySelection(){
+    if(!ed.ready || !ed.sel) return;
+    const { sel, mask, w } = ed;
+    const base = mask.slice();
+    let minX = 1e9, minY = 1e9, maxX = -1, maxY = -1, changed = 0;
+    for(let i = 0; i < sel.length; i++){
+      if(sel[i] && mask[i] !== 0){
+        mask[i] = 0; changed++;
+        const x = i % w, y = (i / w) | 0;
+        if(x < minX) minX = x; if(x > maxX) maxX = x;
+        if(y < minY) minY = y; if(y > maxY) maxY = y;
+      }
+    }
+    if(changed){
+      const box = { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
+      recomputeRect(box.x, box.y, box.w, box.h);
+      pushHistory(box, base);                 // 通常の「取り消し」で戻せる
+    }else{
+      showToast("消える場所がありません");
+    }
+    clearSelection();
+  }
+
+  /* ---- 選択を削る ----
+   * 選択（ピンク）があるときだけ使える。丸カーソル（大きさは「丸：小／大」）が通った所を、選択から外す。
+   * 写真そのものは何も変えない。透明になるのは「選択範囲を透明化」を押したときだけ。
+   * ------------------------------------------------------------- */
+  function cutDab(cx, cy){
+    const sel = ed.sel; if(!sel) return;
+    const r = lassoDiameter() / 2, W = ed.w;
+    const x0 = Math.max(0, Math.floor(cx - r)), x1 = Math.min(ed.w - 1, Math.ceil(cx + r));
+    const y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(ed.h - 1, Math.ceil(cy + r));
+    const r2 = r * r;
+    for(let y = y0; y <= y1; y++){
+      const dy = y + 0.5 - cy;
+      for(let x = x0; x <= x1; x++){
+        const dx = x + 0.5 - cx;
+        if(dx * dx + dy * dy > r2) continue;
+        const i = y * W + x;
+        if(sel[i]){
+          sel[i] = 0; ed.selCount--;
+          if(!ed.selCut) ed.selCut = new Uint8Array(ed.w * ed.h);
+          ed.selCut[i] = 1;
+        }
+      }
+    }
+    // 表示：通った所のピンクだけを消す（全体を描き直さないので、なぞっても重くならない）
+    const c = ed.selCtx;
+    c.save();
+    c.globalCompositeOperation = "destination-out";
+    c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+  function cutTo(bp){
+    const ip = toImage(bp);
+    const last = ed.cut;
+    if(!last){
+      cutDab(ip.x, ip.y);
+    }else{
+      const dx = ip.x - last.x, dy = ip.y - last.y;
+      const step = Math.max(1, lassoDiameter() * 0.25);
+      const n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / step));
+      for(let i = 1; i <= n; i++) cutDab(last.x + dx * i / n, last.y + dy * i / n);
+    }
+    ed.cut = ip;
+  }
+  function cutStart(bp){
+    ed.mode = "selcut";
+    ed.cut = null;
+    cutTo(bp);
+  }
+  function cutEnd(){
+    ed.mode = null; ed.cut = null;
+    if(ed.selCount <= 0){
+      clearSelection();
+      showToast("選択がなくなりました");
+      return;
+    }
+    updateEditorUI();
+  }
+
+  function onDown(e){
+    if(!ed.ready) return;
+    e.preventDefault();
+    try{ ed.wrap.setPointerCapture(e.pointerId); }catch(_){}
+    ed.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if(ed.pointers.size === 2){
+      // 2本目の指：なぞり始めていたら取り消して、拡大・移動に切り替える
+      if(ed.mode === "stroke") cancelStroke();
+      if(ed.mode === "wandtap"){ ed.mode = null; ed.tap = null; }   // タップの途中なら、選ばない
+      if(ed.mode === "selcut") cutEnd();         // 選択を削っている途中なら、そこまでで止める
+      ed.pan = null; ed.touchDown = null; ed.lock = true;
+      startPinch();
+      return;
+    }
+    if(ed.pointers.size > 2 || ed.lock) return;
+    const wp = wrapPoint(e);
+    const wantPan = ed.tool === "pan" || (e.pointerType === "mouse" && e.button !== 0);
+    if(ed.tool === "wand" && !wantPan){
+      if(ed.selMode === "cut" && ed.sel){
+        // 「選択を削る」：丸カーソルの位置から、なぞった所を選択から外す（カーソルの位置は消しゴムと同じ）
+        const bp = brushPoint(e);
+        if(e.pointerType === "touch") ed.touchDown = { x0: e.clientX, y0: e.clientY, bp };
+        cutStart(bp);
+        showCursor(bp);
+        return;
+      }
+      // 範囲選択（タップ）：指（マウス）を置いた所を覚えておき、動かさずに離したら、そこから選ぶ
+      ed.mode = "wandtap";
+      ed.tap = { x0: e.clientX, y0: e.clientY, wp };
+      hideCursor();
+      return;
+    }
+    if(wantPan){
+      ed.mode = "pan";
+      ed.pan = { x0: e.clientX, y0: e.clientY, tx0: ed.tx, ty0: ed.ty };
+      hideCursor();
+    }else if(e.pointerType === "touch"){
+      // スマホ：指を置いたら、指の少し上にカーソルを出すだけ。動き出してから描く
+      const bp = brushPoint(e);
+      ed.mode = "touchpending";
+      ed.touchDown = { x0: e.clientX, y0: e.clientY, bp };
+      showCursor(bp);
+    }else{
+      startStroke(wp);
+      showCursor(wp);
+    }
+  }
+  function onMove(e){
+    const wp = wrapPoint(e);
+    if(e.pointerType === "mouse" && ed.mode !== "pan" && ed.mode !== "pinch") showCursor(wp);
+    if(!ed.pointers.has(e.pointerId)) return;
+    ed.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if(ed.mode === "pinch"){ onPinchMove(); return; }
+    if(ed.mode === "wandtap"){
+      // 指が大きく動いたら、タップではない（選ばない）
+      if(ed.tap && Math.hypot(e.clientX - ed.tap.x0, e.clientY - ed.tap.y0) > TAP_MOVE_MAX_PX){ ed.mode = null; ed.tap = null; }
+      return;
+    }
+    if(ed.mode === "selcut"){
+      const evs = (e.getCoalescedEvents && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e];
+      for(const ev of evs) cutTo(brushPoint(ev));
+      showCursor(brushPoint(e));
+      return;
+    }
+    if(ed.mode === "pan" && ed.pan){
+      ed.tx = ed.pan.tx0 + (e.clientX - ed.pan.x0);
+      ed.ty = ed.pan.ty0 + (e.clientY - ed.pan.y0);
+      applyView();
+      return;
+    }
+    if(ed.mode === "touchpending" && ed.touchDown){
+      if(Math.hypot(e.clientX - ed.touchDown.x0, e.clientY - ed.touchDown.y0) < TOUCH_MOVE_START_PX){
+        showCursor(brushPoint(e));     // まだ描かない。カーソルだけ指についていく
+        return;
+      }
+      // 動き出した：指を置いた時点のカーソル位置から、描き始める
+      const start = ed.touchDown.bp;
+      startStroke(start);
+    }
+    if(ed.mode === "stroke"){
+      const evs = (e.getCoalescedEvents && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e];
+      for(const ev of evs) strokeTo(brushPoint(ev));
+      showCursor(brushPoint(e));
+    }
+  }
+  function onUp(e){
+    if(!ed.pointers.has(e.pointerId)) return;
+    ed.pointers.delete(e.pointerId);
+    try{ ed.wrap.releasePointerCapture(e.pointerId); }catch(_){}
+    if(ed.mode === "stroke"){ endStroke(); ed.touchDown = null; }
+    else if(ed.mode === "touchpending"){ ed.mode = null; ed.touchDown = null; }   // 置いて離しただけ：何も描かない
+    else if(ed.mode === "pan") ed.mode = null;
+    else if(ed.mode === "wandtap"){
+      const t = ed.tap; ed.mode = null; ed.tap = null;
+      if(e.type === "pointerup" && t) selectAt(t.wp);   // タップした：そこから続く似た色の範囲を、選択に足す
+    }
+    else if(ed.mode === "selcut"){ ed.touchDown = null; cutEnd(); }
+    else if(ed.mode === "pinch" && ed.pointers.size < 2){ ed.mode = null; ed.pinch = null; }
+    if(ed.pointers.size === 0){
+      ed.lock = false;
+      if(e.pointerType !== "mouse") hideCursor();
+    }
+  }
+  function onWheel(e){
+    if(!ed.ready) return;
+    e.preventDefault();
+    const wp = wrapPoint(e);
+    zoomAt(wp.x, wp.y, ed.zoom * Math.exp(-e.deltaY * 0.0015));
+  }
+  function bindCanvasEvents(){
+    const w = ed.wrap;
+    w.addEventListener("pointerdown", onDown);
+    w.addEventListener("pointermove", onMove);
+    w.addEventListener("pointerup", onUp);
+    w.addEventListener("pointercancel", onUp);
+    w.addEventListener("pointerleave", (e)=>{ if(e.pointerType === "mouse" && ed.mode !== "stroke") hideCursor(); });
+    w.addEventListener("wheel", onWheel, { passive: false });
+    w.addEventListener("contextmenu", (e)=> e.preventDefault());
+  }
+
+  /* ---- スマホの「下の段」と「めくって出す操作の板」 ----
+   * 下の段：画面の一番下にいつも見えている。ふだんは「今の道具」と「取り消し」、
+   *         選択があるときは「透明化」「選択を削る」「キャンセル」（タップ → タップ → 透明化 が、ここだけで済む）
+   * 操作の板：「操作切り替え」を上にめくる（または押す）と出る。出ている間は、画像に触っても変わらない。
+   *         道具を選ぶ・下にめくる・画像（幕）を押すと、板は下がる
+   * パソコンの幅では使わない（今までどおり、ボタンは画像の下に並ぶ） */
+  const MOBILE_MQ = window.matchMedia ? window.matchMedia("(max-width: 600px)") : { matches: false };
+  const TOOL_NAME = { erase: "消す", restore: "戻す", wand: "範囲選択（タップ）", pan: "移動" };
+  const SHEET_SWIPE_PX = 30;    // つまみをこれより動かしたら「めくった」とみなす
+  function isMobileUI(){ return !!MOBILE_MQ.matches; }
+  function setUiMode(mode){
+    const card = document.querySelector(".editor-card");
+    if(!card) return;
+    card.dataset.ui = mode;
+    const opener = document.getElementById("sheetOpen");
+    if(opener) opener.setAttribute("aria-expanded", String(mode === "ops"));
+    const panel = document.getElementById("ctlPanel");
+    if(panel){ panel.classList.remove("dragging"); panel.style.transform = ""; }
+    if(mode === "ops") hideCursor();
+  }
+  // つまみを指で上下に動かすと、板が指についてくる。離したときに、動かした向きで開く・閉じるを決める。
+  // 少ししか動かさなかったときは「押した」として扱う（クリックの処理に任せる）
+  function bindSheetDrag(){
+    const panel = document.getElementById("ctlPanel");
+    [["sheetOpen", "open"], ["sheetClose", "close"]].forEach(([id, kind])=>{
+      const h = document.getElementById(id);
+      if(!h || !panel) return;
+      let d = null;
+      h.addEventListener("pointerdown", (e)=>{
+        if(!isMobileUI()) return;
+        d = { y0: e.clientY, moved: false, H: panel.offsetHeight };
+        try{ h.setPointerCapture(e.pointerId); }catch(_){}
+      });
+      h.addEventListener("pointermove", (e)=>{
+        if(!d) return;
+        const dy = e.clientY - d.y0;
+        if(!d.moved && Math.abs(dy) < 6) return;
+        d.moved = true;
+        panel.classList.add("dragging");
+        // 開くとき：下から dy だけ見える ／ 閉じるとき：dy だけ下がる
+        const off = kind === "open" ? Math.max(0, d.H + dy) : Math.max(0, dy);
+        panel.style.transform = "translateY(" + Math.min(d.H, off) + "px)";
+      });
+      const end = (e)=>{
+        if(!d) return;
+        const dy = e.clientY - d.y0, moved = d.moved;
+        d = null;
+        if(!moved) return;                                   // 押しただけ：クリックで開閉
+        h.dataset.swiped = "1";                              // このあと来るクリックは無視する（めくった動きで決める）
+        if(kind === "open") setUiMode(dy < -SHEET_SWIPE_PX ? "ops" : "draw");
+        else setUiMode(dy > SHEET_SWIPE_PX ? "draw" : "ops");
+      };
+      h.addEventListener("pointerup", end);
+      h.addEventListener("pointercancel", (e)=>{ d = null; setUiMode(kind === "open" ? "draw" : "ops"); });
+    });
+  }
+  // スマホでは、画像の高さを「下の段の上まで」ちょうどにする（スクロールしなくて済むように）
+  function fitMobileCanvas(){
+    const w = document.getElementById("canvasWrap");
+    if(!w) return;
+    if(!isMobileUI()){ w.style.height = ""; return; }
+    const bar = document.getElementById("modeBar");
+    const top = w.getBoundingClientRect().top + window.scrollY;
+    const barH = bar ? bar.offsetHeight : 100;
+    const h = Math.floor(window.innerHeight - top - barH - 10);
+    w.style.height = Math.max(280, h) + "px";
+  }
+
+  /* ---- 画面の状態（ボタンの有効・無効など）。画面そのものは作り直さない ---- */
+  function updateEditorUI(){
+    const $ = (id)=> document.getElementById(id);
+    if(!$("editCanvas")) return;
+    const transparent = hasTransparency();
+    const apply = $("applyBtn"), reset = $("resetBtn"), save = $("saveBtn"), undoBtn = $("undoBtn");
+    apply.disabled = !ed.ready || state.processing;
+    apply.textContent = (state.processing && !state.aiRunning) ? "処理中…" : "背景を透明化する";
+    ["aiBtn", "aiBtn2"].forEach((id)=>{
+      const b = $(id);
+      if(!b) return;
+      b.disabled = !ed.ready || state.processing || !window.MirrorAICut;
+      b.textContent = state.aiRunning ? "AIで処理中…" : "AIで切り抜く";
+    });
+    reset.disabled = !transparent;
+    save.disabled = !transparent || state.saving;
+    save.textContent = state.saving ? "預けています…" : "ルナに預ける";
+    const save2 = $("saveBtn2");
+    if(save2){ save2.disabled = save.disabled; save2.textContent = save.textContent; }
+    undoBtn.disabled = !ed.history.length;
+    // スマホの下の段
+    const undo2 = $("undoBtn2");
+    if(undo2) undo2.disabled = !ed.history.length;
+    const mt = $("modeTool");
+    if(mt) mt.textContent = TOOL_NAME[ed.tool] || "";
+    const barN = $("barNormal"), barS = $("barSel");
+    if(barN && barS){
+      barN.hidden = !!ed.sel;
+      barS.hidden = !ed.sel;
+      const bc = $("barCutBtn");
+      if(bc) bc.dataset.active = String(!!ed.sel && ed.selMode === "cut");
+    }
+    document.querySelectorAll('[data-action="tool"]').forEach((b)=>{ b.dataset.active = String(b.dataset.value === ed.tool); });
+    const range = $("brushRange");
+    if(range) range.value = String(ed.brushScreen);
+    $("brushLabel").textContent = ed.brushScreen + " px";
+    ed.wrap.style.cursor = ed.tool === "pan" ? "grab" : "crosshair";
+
+    // 範囲選択の操作（範囲選択を選んでいる間か、選択が残っている間だけ出す）
+    const wr = $("wandRow");
+    wr.style.display = (ed.tool === "wand" || ed.sel) ? "block" : "none";
+    document.querySelectorAll('[data-action="lasso-size"]').forEach((b)=>{ b.dataset.active = String(b.dataset.value === ed.lassoSize); });
+    const cutBtn = $("selCutBtn");
+    if(cutBtn){
+      cutBtn.disabled = !ed.sel;
+      cutBtn.dataset.active = String(!!ed.sel && ed.selMode === "cut");
+    }
+    $("wandApplyBtn").disabled = !ed.sel;
+    $("wandCancelBtn").disabled = !ed.sel;
+    $("selInfo").textContent = (ed.sel && ed.selMode === "cut")
+      ? "なぞった所が選択から外れます（ピンクが消えた所は、透明になりません）。丸の大きさは「丸：小／大」で変えられます。もう一度「選択を削る」を押すと、タップで選ぶのに戻ります。"
+      : ed.sel
+      ? "ピンクの所が消えます。選択中：画像の " + Math.max(1, Math.round(ed.selCount * 100 / (ed.w * ed.h))) + "%（ほかの所をタップすると、選択に足せます。服にはみ出した所は「選択を削る」で外せます。選ぶ広さは「背景と判定する強さ」でも変わります）"
+      : "消したい背景をタップしてください。そこから続いている似た色の範囲が、薄いピンクで選ばれます。何か所かタップすると、選択に足していけます。";
+  }
+
+  /* ---------------- 描画 ---------------- */
+
+  function renderPicker(){
+    const items = state.images.filter(i=> i.type === state.filterType);
+    let body;
+    if(state.loading){
+      body = `<div class="empty"><div class="glyph">◌</div><h3>読み込み中</h3><p>ストレージの画像を確認しています</p></div>`;
+    }else if(state.images.length === 0){
+      body = `<div class="empty"><div class="glyph">—</div><h3>ストレージに画像がありません</h3><p>上の「端末から画像を選ぶ」から、画像を選んでも透明化できます。</p></div>`;
+    }else if(items.length === 0){
+      body = `<div class="empty"><div class="glyph">—</div><h3>該当する画像がありません</h3><p>フィルターを切り替えてみてください</p></div>`;
+    }else{
+      const grid = items.map(it=>{
+        const dotColor = it.type === "outfit" ? "var(--cloth)" : "var(--person)";
+        return `
+          <div class="thumb" data-action="pick" data-id="${it.id}">
+            <img src="${it.dataUrl}" alt="${esc(it.label||TYPE_LABEL[it.type])}">
+            <div class="type-dot" style="background:${dotColor}"></div>
+          </div>`;
+      }).join("");
+      body = `<div class="count-line">${items.length}件</div><div class="grid">${grid}</div>`;
+    }
+
+    document.getElementById("main").innerHTML = `
+      <div class="filters">
+        <button class="chip" data-active="${state.filterType==='outfit'}" data-action="filter" data-value="outfit">服</button>
+        <button class="chip" data-active="${state.filterType==='person'}" data-action="filter" data-value="person">人物</button>
+      </div>
+      <div class="device-box">
+        <label class="device-btn" for="devicePick">端末から画像を選ぶ</label>
+        <input type="file" id="devicePick" class="visually-hidden" accept="image/*">
+        <p class="device-hint">スマホ・PCのファイルから選べます。選んだ画像は「${TYPE_LABEL[state.filterType]}」として扱います（上の切り替えで変更）。</p>
+      </div>
+      ${body}
+    `;
+  }
+
+  function renderEditor(){
+    const src = state.sourceImage;
+    const dotColor = src.type === "outfit" ? "var(--cloth)" : "var(--person)";
+    const btnClass = src.type === "outfit" ? "btn-cloth" : "btn-person";
+
+    document.getElementById("main").innerHTML = `
+      <div class="editor-card">
+        <h3>元画像：${esc(src.label || TYPE_LABEL[src.type])}（<span style="color:${dotColor}">${TYPE_LABEL[src.type]}</span>）</h3>
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="editCanvas"></canvas>
+          <canvas id="selCanvas"></canvas>
+          <div id="brushCursor"></div>
+        </div>
+
+        <!-- スマホ：下の段（いつも見えている）。「操作切り替え」を上にめくる（押す）と、操作の板が出る -->
+        <div class="mode-bar" id="modeBar">
+          <p class="bar-status" id="aiStatus2" role="status" hidden></p>
+          <button type="button" class="sheet-handle" id="sheetOpen" data-action="mode-ops" aria-controls="ctlPanel" aria-expanded="false">操作切り替え ▲</button>
+          <div class="bar-row" id="barNormal">
+            <button class="${btnClass} grow" id="aiBtn2" data-action="ai-cut" disabled>AIで切り抜く</button>
+            <button class="btn-ghost" id="undoBtn2" data-action="undo" disabled>取り消し</button>
+            <button class="${btnClass}" id="saveBtn2" data-action="save-to-storage" disabled>ルナに預ける</button>
+          </div>
+          <div class="bar-row" id="barSel" hidden>
+            <button class="${btnClass} grow" id="barApplyBtn" data-action="wand-apply">透明化</button>
+            <button class="btn-ghost chip-like" id="barCutBtn" data-action="sel-cut" data-active="false">選択を削る</button>
+            <button class="btn-ghost" data-action="wand-cancel">キャンセル</button>
+          </div>
+        </div>
+        <div class="ctl-scrim" data-action="mode-draw"></div>
+
+        <!-- 操作のボタン（スマホでは、めくって出す板。パソコンでは今までどおり画像の下） -->
+        <div class="ctl-panel" id="ctlPanel">
+        <div class="ctl-head"><button type="button" class="sheet-handle" id="sheetClose" data-action="mode-draw">操作切り替え ▼</button></div>
+        <div class="tool-row">
+          <button class="chip" data-action="tool" data-value="erase" data-active="true">消す</button>
+          <button class="chip" data-action="tool" data-value="restore" data-active="false">戻す</button>
+          <button class="chip" data-action="tool" data-value="wand" data-active="false">範囲選択</button>
+          <button class="chip" data-action="tool" data-value="pan" data-active="false">移動</button>
+        </div>
+        <div id="wandRow" style="display:none;">
+          <div class="tool-row" id="lassoSizeRow" role="group" aria-label="「選択を削る」の丸カーソルの大きさ">
+            <button class="chip" data-action="lasso-size" data-value="small" data-active="true">丸：小</button>
+            <button class="chip" data-action="lasso-size" data-value="large" data-active="false">丸：大</button>
+            <button class="chip" data-action="sel-cut" id="selCutBtn" data-active="false" disabled>選択を削る</button>
+          </div>
+          <div class="row-actions" style="margin-top:10px;">
+            <button class="${btnClass}" id="wandApplyBtn" data-action="wand-apply" disabled>選択範囲を透明化</button>
+            <button class="btn-ghost" id="wandCancelBtn" data-action="wand-cancel" disabled>キャンセル</button>
+          </div>
+          <p class="hint-line" id="selInfo"></p>
+        </div>
+        <div class="row-actions tool-row2">
+          <button class="${btnClass} pc-only" id="aiBtn" data-action="ai-cut" disabled>AIで切り抜く</button>
+          <button class="btn-ghost" id="undoBtn" data-action="undo" disabled>取り消し</button>
+          <button class="${btnClass}" id="saveBtn" data-action="save-to-storage" disabled>ルナに預ける</button>
+          <span class="pc-only row-break" aria-hidden="true"></span>
+          <button class="btn-ghost" data-action="zoom-out" aria-label="縮小">−</button>
+          <button class="btn-ghost" id="zoomLabel" data-action="zoom-fit" title="全体を表示">全体</button>
+          <button class="btn-ghost" data-action="zoom-in" aria-label="拡大">＋</button>
+        </div>
+        <p class="meta-line pc-only" id="aiStatus" role="status" hidden></p>
+        <p class="hint-line">「消す」「戻す」は、指やマウスでなぞって使います。2本指で拡大・移動、マウスはホイールで拡大できます。拡大しても丸の大きさは変わらないので、拡大するほど細かいところを塗れます。</p>
+
+        <div class="field">
+          <label><span>ブラシの大きさ</span><span id="brushLabel">-</span></label>
+          <input type="range" id="brushRange" min="2" max="100" value="20">
+        </div>
+
+        <div class="field">
+          <label><span>背景と判定する強さ</span><span id="tolLabel">${state.tolerance}</span></label>
+          <input type="range" id="toleranceRange" min="5" max="80" value="${state.tolerance}">
+        </div>
+
+        <div class="row-actions">
+          <button class="${btnClass}" id="applyBtn" data-action="apply" disabled>背景を透明化する</button>
+          <button class="btn-ghost" id="resetBtn" data-action="reset-preview" disabled>元に戻す</button>
+        </div>
+
+        <div class="row-actions" style="margin-top:10px;">
+          <button class="btn-ghost" data-action="choose-another">画像を選び直す</button>
+        </div>
+
+        <p class="meta-line">${src.fromDevice
+          ? "保存すると、透明化した画像だけが、ストレージに追加されます（端末の元画像は、そのまま端末に残ります）。"
+          : "保存すると、元画像は残したまま、同じ種類（人物／服）の新しい画像として追加されます。"}</p>
+        </div>
+      </div>
+    `;
+
+    ed.wrap = document.getElementById("canvasWrap");
+    ed.canvas = document.getElementById("editCanvas");
+    ed.cursor = document.getElementById("brushCursor");
+    ed.selCanvas = document.getElementById("selCanvas");
+    ed.ready = false;
+    setUiMode("draw");
+    fitMobileCanvas();
+    bindSheetDrag();
+    bindCanvasEvents();
+    loadEditorImage(src);
+    updateEditorUI();
+  }
+
+  /* 30分ルール：写真を開いて修正している間だけ「作業中」。
+   * 最後に触ってから30分たつと開き直す（なぞった結果は消える。保存済みの画像は消えない）。
+   * 開き直すときは ?imageId= を外す（付いたままだと、同じ写真がまた自動で開いてしまうため）。 */
+  const WORK_KEY = "bgRemoveWork";
+  const idle = window.SynthesisWorkState
+    ? window.SynthesisWorkState.create({
+        name: "bgRemove",
+        keys: [WORK_KEY],
+        onExpire: function(){
+          try{ sessionStorage.removeItem(WORK_KEY); }catch(e){}
+          location.replace(location.pathname);
+        }
+      })
+    : null;
+  function markWork(on){
+    try{
+      if(on) sessionStorage.setItem(WORK_KEY, "1");
+      else sessionStorage.removeItem(WORK_KEY);
+    }catch(e){ /* 使えない環境では、30分ルールだけ働かない */ }
+  }
+
+  function render(){
+    markWork(!!state.sourceImage);
+    if(state.sourceImage){
+      // 修正中の画面は作り直さない（作り直すと、なぞった結果が消えてしまうため）
+      if(ed.srcId === state.sourceImage.id && document.getElementById("editCanvas")){
+        updateEditorUI();
+      }else{
+        ed.srcId = state.sourceImage.id;
+        renderEditor();
+      }
+    }else{
+      ed.srcId = null;
+      ed.ready = false;
+      renderPicker();
+    }
+  }
+
+  /* ---------------- 操作 ---------------- */
+
+  async function loadImages(){
+    try{
+      // 新ストレージ(V2)の人物・服だけを取り出す（合成済みなどは対象外）
+      const lists = await Promise.all([
+        window.MirrorStorageV2.list({ type: "person" }),
+        window.MirrorStorageV2.list({ type: "outfit" })
+      ]);
+      state.images = [].concat(...lists);
+    }catch(e){
+      console.error(e);
+      state.images = [];
+    }
+    state.loading = false;
+  }
+
+  /* ---------------- 端末（スマホ・PC）の画像を取り込む ----------------
+   * 選んだファイルを、ストレージの画像と同じ形（dataUrl・type・label）にして
+   * state.sourceImage に入れるだけ。以降の透明化・保存は、ストレージから選んだ
+   * 画像と全く同じ処理（applyTransparency / saveToStorage）を通る。
+   * 種類（服／人物）は、画面上で選んでいるタブのものにする。 */
+  function readFileAsDataUrl(file){
+    return new Promise((resolve, reject)=>{
+      const reader = new FileReader();
+      reader.onload = ()=> resolve(reader.result);
+      reader.onerror = ()=> reject(reader.error || new Error("読み込みに失敗しました"));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // 大きい写真は、縦横比を保ったまま縮める（小さい画像はそのまま）。PNGで返す。
+  function normalizeDeviceImage(dataUrl){
+    return loadImageElement(dataUrl).then(img=>{
+      const w = img.naturalWidth, h = img.naturalHeight;
+      if(!w || !h) throw new Error("画像のサイズが取得できません");
+      const scale = Math.min(1, DEVICE_MAX_SIDE / Math.max(w, h));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(w * scale));
+      canvas.height = Math.max(1, Math.round(h * scale));
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL("image/png");
+    });
+  }
+
+  async function importDeviceFile(file){
+    if(!file) return;
+    if(!/^image\//.test(file.type || "")){
+      showToast("画像ファイルを選んでください");
+      return;
+    }
+    if(file.size > DEVICE_MAX_BYTES){
+      showToast("画像が大きすぎます（20MBまで）");
+      return;
+    }
+    try{
+      const raw = await readFileAsDataUrl(file);
+      const dataUrl = await normalizeDeviceImage(raw);
+      const label = String(file.name || "").replace(/\.[^.]+$/, "").slice(0, 40) || "端末の画像";
+      state.sourceImage = { id: "device-" + Date.now(), type: state.filterType, label: label, dataUrl: dataUrl, fromDevice: true };
+      state.resultDataUrl = null;
+      render();
+    }catch(e){
+      console.error(e);
+      showToast("画像を読み込めませんでした");
+    }
+  }
+
+  async function selectImage(id){
+    const img = state.images.find(i=>i.id === id) || await window.MirrorStorageV2.get(id);
+    if(!img || (img.type !== "person" && img.type !== "outfit")){
+      showToast("画像が見つかりませんでした");
+      return;
+    }
+    state.sourceImage = img;
+    state.resultDataUrl = null;
+    render();
+  }
+
+  async function applyTransparency(){
+    if(!state.sourceImage || state.processing || !ed.ready) return;
+    state.processing = true;
+    updateEditorUI();
+    try{
+      // 描画のブロッキングを避けるため、少し待ってから重い処理を実行
+      await new Promise(r=>setTimeout(r, 20));
+      // 元画像のコピーに自動透明化をかけ、その結果をマスクにする（元画像は変えない）
+      const copy = new Uint8ClampedArray(ed.orig);
+      floodFillTransparentInPlace(copy, ed.w, ed.h, state.tolerance);
+      const m = new Uint8Array(ed.w * ed.h);
+      for(let i = 0; i < m.length; i++){ m[i] = copy[i * 4 + 3] === 0 ? 0 : 255; }
+      setWholeMask(m);
+    }catch(e){
+      console.error(e);
+      showToast("処理に失敗しました");
+    }
+    state.processing = false;
+    updateEditorUI();
+  }
+
+  // AIで切り抜く：AIが「残す所」と判断した所の透明度を、マスクにする（元画像は変えない）。
+  // 取り消し・消す・戻すは、自動透明化と同じように使える。写真はどこにも送らない
+  async function aiCutout(){
+    if(!state.sourceImage || state.processing || !ed.ready || !window.MirrorAICut) return;
+    const src = state.sourceImage, W = ed.w, H = ed.h;
+    // 状態の表示：パソコンは板の中、スマホは下の段のすぐ上（板を開かなくても見える）
+    const say = (t)=>{
+      ["aiStatus", "aiStatus2"].forEach((id)=>{
+        const st = document.getElementById(id);
+        if(st){ st.hidden = !t; st.textContent = t || ""; }
+      });
+    };
+    state.processing = true; state.aiRunning = true;
+    updateEditorUI();
+    try{
+      const c = document.createElement("canvas");
+      c.width = W; c.height = H;
+      c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(ed.orig), W, H), 0, 0);
+      const m = await window.MirrorAICut.cut(c, say);
+      c.width = c.height = 0;
+      // 処理中に別の画像に替えた場合は、結果を使わない
+      if(state.sourceImage === src && ed.ready && ed.w === W && ed.h === H){
+        setWholeMask(m);
+        say("");
+        showToast("AIで切り抜きました。残った所は「消す」「戻す」で直せます");
+      }else{
+        say("");
+      }
+    }catch(e){
+      console.error(e);
+      say("AIで切り抜けませんでした：" + (e && e.message ? e.message : e));
+      showToast("AIで切り抜けませんでした");
+    }
+    state.processing = false; state.aiRunning = false;
+    updateEditorUI();
+  }
+
+  function resetMask(){
+    if(!ed.ready || !hasTransparency()) return;
+    setWholeMask(new Uint8Array(ed.w * ed.h).fill(255));
+    updateEditorUI();
+  }
+
+  async function saveToStorage(){
+    if(!state.sourceImage || state.saving || !ed.ready || !hasTransparency()) return;
+    state.saving = true;
+    updateEditorUI();
+    try{
+      // 画面に出ている、透明つきの画像を、そのまま透明PNGにする
+      state.resultDataUrl = ed.canvas.toDataURL("image/png");
+      const src = state.sourceImage;
+      // 元画像と同じ種類（人物なら person、服なら outfit）で、V2へ新しい画像として保存する
+      const extra = { label: (src.label ? src.label + "（透明化）" : "透明化画像") };
+      const saved = src.type === "person"
+        ? await window.MirrorStorageV2.registerPerson(state.resultDataUrl, extra)
+        : await window.MirrorStorageV2.registerOutfit(state.resultDataUrl, extra);
+      showToast("ルナに預けました");
+      state.images.unshift(saved);
+    }catch(e){
+      console.error(e);
+      // 保存枚数の上限に達しているときは、その理由をそのまま伝える（編集中の画像は画面に残る）
+      if(e && e.code === "LIMIT_REACHED") alert(e.message);
+      else showToast("保存に失敗しました");
+    }
+    state.saving = false;
+    updateEditorUI();
+  }
+
+  function bindEvents(){
+    document.getElementById("main").addEventListener("click", (e)=>{
+      const btn = e.target.closest("[data-action]");
+      if(!btn) return;
+      const action = btn.dataset.action;
+
+      if(action === "filter"){
+        state.filterType = btn.dataset.value;
+        render();
+        return;
+      }
+      if(action === "pick"){
+        selectImage(btn.dataset.id);
+        return;
+      }
+      if(action === "apply"){
+        applyTransparency();
+        return;
+      }
+      if(action === "ai-cut"){
+        aiCutout();
+        return;
+      }
+      if(action === "reset-preview"){
+        resetMask();
+        return;
+      }
+      if(action === "tool"){
+        ed.tool = btn.dataset.value;
+        if(ed.tool === "pan" || ed.tool === "wand") hideCursor();
+        updateEditorUI();
+        if(isMobileUI()) setUiMode("draw");   // 道具を選んだら、板を下げて画像に戻る
+        return;
+      }
+      if(action === "mode-ops" || action === "mode-draw"){
+        if(btn.dataset.swiped){ delete btn.dataset.swiped; return; }   // めくった直後のクリックは無視
+        if(action === "mode-ops"){ setUiMode(document.querySelector(".editor-card").dataset.ui === "ops" ? "draw" : "ops"); }
+        else setUiMode("draw");
+        return;
+      }
+      if(action === "undo"){ undo(); return; }
+      if(action === "wand-apply"){ applySelection(); return; }
+      if(action === "wand-cancel"){ clearSelection(); return; }
+      if(action === "sel-cut"){
+        if(!ed.sel) return;
+        ed.selMode = ed.selMode === "cut" ? "add" : "cut";   // もう一度押すと「囲んで選ぶ」に戻る
+        updateEditorUI();
+        return;
+      }
+      if(action === "lasso-size"){
+        ed.lassoSize = btn.dataset.value === "large" ? "large" : "small";
+        updateCursorSize();
+        updateEditorUI();
+        return;
+      }
+      if(action === "zoom-in" || action === "zoom-out"){
+        if(!ed.ready) return;
+        const f = action === "zoom-in" ? 1.5 : 1 / 1.5;
+        zoomAt(ed.wrap.clientWidth / 2, ed.wrap.clientHeight / 2, ed.zoom * f);
+        return;
+      }
+      if(action === "zoom-fit"){
+        if(!ed.ready) return;
+        ed.zoom = 1; applyView();
+        return;
+      }
+      if(action === "save-to-storage"){
+        saveToStorage();
+        return;
+      }
+      if(action === "choose-another"){
+        state.sourceImage = null;
+        state.resultDataUrl = null;
+        ed.token++;            // 読み込み中の処理があれば、無効にする
+        render();
+        return;
+      }
+    });
+
+    document.getElementById("main").addEventListener("change", (e)=>{
+      if(e.target.id === "devicePick"){
+        const file = e.target.files && e.target.files[0];
+        e.target.value = "";
+        importDeviceFile(file);
+      }
+    });
+
+    document.getElementById("main").addEventListener("input", (e)=>{
+      if(e.target.id === "toleranceRange"){
+        state.tolerance = Number(e.target.value);
+        const label = document.getElementById("tolLabel");
+        if(label) label.textContent = state.tolerance;
+        // 範囲選択中は、許容値に合わせて選択を作り直す
+        if(ed.selSeeds.length && !ed._selRaf){
+          ed._selRaf = requestAnimationFrame(()=>{ ed._selRaf = null; recomputeSelection(); });
+        }
+      }
+      if(e.target.id === "brushRange"){
+        ed.brushScreen = Number(e.target.value);
+        document.getElementById("brushLabel").textContent = ed.brushScreen + " px";
+        updateCursorSize();
+      }
+    });
+  }
+
+  function bindWindowEvents(){
+    window.addEventListener("resize", ()=>{
+      if(ed.wrap && document.body.contains(ed.wrap)) fitMobileCanvas();
+      if(ed.ready && ed.wrap && document.body.contains(ed.wrap)){ ed.fit = computeFit(); applyView(); }
+    });
+    document.addEventListener("keydown", (e)=>{
+      if((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z" && ed.ready){
+        e.preventDefault(); undo();
+      }
+    });
+  }
+
+  async function init(){
+    bindEvents();
+    bindWindowEvents();
+    render();
+    if(idle) idle.startWatch();
+    else console.warn("[bg-remove-idle] SynthesisWorkState が見つかりません。synthesis-work-state.js の読み込みを確認してください。");
+
+    await loadImages();
+
+    // ストレージの「送信」から ?imageId=xxx 付きで開かれた場合は自動で選択する
+    const queryId = getQueryImageId();
+    if(queryId){
+      const found = state.images.find(i=>i.id === queryId);
+      if(found){
+        state.sourceImage = found;
+      }else{
+        showToast("指定された画像が見つかりませんでした");
+      }
+    }
+
+    render();
+  }
+
+  init();
+})();
+</script>
+<script src="{{ url_for('static', filename='js/page-restore-guard.js') }}?v=1"></script>
+</body>
+</html>

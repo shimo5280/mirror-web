@@ -1,0 +1,71 @@
+{# ルナの「案内」で開く画面（PC用 storage-place.html と スマホ用 mobile-storage-place.html で共通）。
+   中身を変えるときは、このファイルだけを直す。開け閉めは storage-place.js（両方で共通）。
+   見た目は、PC用は storage-place.css、スマホ用は mobile-storage-place.css #}
+{# ---- チュートリアル動画の一覧 ----------------------------------------------
+   動画を足すときは：① 動画を static/videos/ に入れる（名前は英語の小文字とハイフン。例：bg-remove.mp4）
+                     ② 下の一覧に1行足す（title＝案内に出る名前、file＝static から見た場所）
+   上から順に、案内の「チュートリアル動画」の中に並びます。動画は MP4 にしてください。 #}
+{% set tutorial_videos = [
+  {"title": "ノーマル合成の使い方", "file": "videos/synthesis-normal.mp4"},
+] %}
+  <!-- 「案内」で開く画面 -->
+  <div id="lunaGuide" role="dialog" aria-modal="true" aria-labelledby="lunaGuideTitle" hidden>
+    <div class="lunaGuideLuna">
+      <img src="{{ url_for('static', filename='images/calot.png') }}" alt="ルナ">
+      <p class="lunaGuideSpeech">困ったときは、ここを見てね。<br>わたしが案内するよ！</p>
+    </div>
+    <section class="lunaGuideSheet">
+      <div class="lunaGuideHead">
+        <h2 id="lunaGuideTitle">ルナの案内</h2>
+        <button id="lunaGuideCloseBtn" type="button">閉じる</button>
+      </div>
+      <div class="lunaGuideBox">
+        <h3>保管説明</h3>
+        <p>保管場所は、あなたのアイテムを安全に保管するためのスペースです。ここでは、アイテムを整理し、必要なときにすぐにアクセスできるようにすることができます。</p>
+      </div>
+      <details class="lunaGuideItem">
+        <summary>写真の保存について</summary>
+        <p>ミラーで保存した写真（人物・服・合成した写真・アルバム）は、お使いのスマホやパソコンの中にだけ保存されます。ミラーのサーバーには送られません。運営が写真を見ることもありません。</p>
+        <p>スマホやパソコンを買い替えたとき、別のブラウザで開いたとき、ブラウザの履歴やサイトのデータを削除したときは、保存した写真が消えます。元に戻すことはできません。</p>
+        <p>iPhone・Android・パソコンでは、通常モードでミラーを開いてね！</p>
+        <p>プライベートモードなど、通常とは違うモードで使うと、保存した写真が消えちゃうことがあるよ！</p>
+      </details>
+      {# チュートリアル動画：押すと、案内の上に動画が重なって再生される（luna-tutorial-video.js） #}
+      {% if tutorial_videos %}
+      <details class="lunaGuideItem lunaVideoItem">
+        <summary>チュートリアル動画</summary>
+        <div class="lunaVideoList">
+          {% for v in tutorial_videos %}
+          <button type="button" class="lunaVideoBtn" data-video-src="{{ url_for('static', filename=v.file) }}" data-video-title="{{ v.title }}">▶ {{ v.title }}</button>
+          {% endfor %}
+        </div>
+      </details>
+      {% endif %}
+      <nav class="lunaGuideLinks" aria-label="案内の項目">
+        {# Q&A・お問い合わせ：疑似スマホのQ&Aアイコンと同じ画面（/feedback）へ #}
+        <a href="/feedback">Q&amp;A・お問い合わせ</a>
+        <a href="{{ url_for('auth.terms') }}">利用規約</a>
+        <a href="{{ url_for('auth.privacy') }}">プライバシーポリシー</a>
+        <a href="{{ url_for('account.change_password') }}">パスワードの変更</a>
+        <a href="{{ url_for('account.withdraw') }}">退会</a>
+        <a href="{{ url_for('handoff') }}">アプリへの引き継ぎ</a>
+        {# 有料版へ移行する：有料版が完成するまでは表示しない（環境変数 PAID_APP_URL を入れると表示される） #}
+        {% if paid_app_url %}
+        <a href="{{ paid_app_url }}" target="_blank" rel="noopener">有料版へ移行する</a>
+        {% endif %}
+      </nav>
+    </section>
+  </div>
+
+  <!-- チュートリアル動画を流す画面（案内の上に重ねる）。閉じると止まる -->
+  <div id="lunaVideo" role="dialog" aria-modal="true" aria-labelledby="lunaVideoTitle" hidden>
+    <div class="lunaVideoSheet">
+      <div class="lunaVideoHead">
+        <h2 id="lunaVideoTitle"></h2>
+        <button id="lunaVideoCloseBtn" type="button">閉じる</button>
+      </div>
+      <video id="lunaVideoPlayer" controls playsinline preload="none"></video>
+    </div>
+  </div>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/luna-tutorial-video.css') }}">
+  <script src="{{ url_for('static', filename='js/luna-tutorial-video.js') }}"></script>

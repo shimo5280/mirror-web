@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>通知設定 - お問い合わせ管理</title>
+  <style>
+    body { font-family: sans-serif; background: #f8f2f7; margin: 0; padding: 24px; color: #333; }
+    h1 { font-size: 20px; margin: 0; }
+    a { color: #a85d7e; }
+    .topBar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 12px; flex-wrap: wrap; }
+    .topBar form { margin: 0; }
+    .logoutBtn { font-size: 13px; color: #a85d7e; background: none; border: none; cursor: pointer; text-decoration: underline; }
+    .nav { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .nav a { font-size: 13px; text-decoration: none; padding: 6px 14px; border-radius: 18px; background: #fff; border: 1px solid #ecc9da; }
+    .flashMsg { background: #ffe3ee; color: #a85d7e; padding: 8px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 14px; }
+    .card { background: #fff; padding: 16px; border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,0.08); margin-bottom: 14px; max-width: 560px; }
+    .hint { font-size: 12px; color: #888; margin: 4px 0 0; line-height: 1.6; }
+    label.field { display: block; font-size: 13px; color: #555; margin: 4px 0 4px; font-weight: bold; }
+    input[type=email], input[type=text] { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 16px; }
+    .check { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; margin: 14px 0 0; cursor: pointer; }
+    .check input { width: 18px; height: 18px; margin-top: 2px; accent-color: #d94f7d; }
+    .btn { display: inline-block; padding: 8px 18px; border: none; border-radius: 20px; background: #d94f7d; color: #fff; font-weight: bold; cursor: pointer; font-size: 14px; }
+    .btn.sub { background: #fff; color: #d94f7d; border: 2px solid #e99abd; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 18px; }
+    .actions form { margin: 0; }
+    .status { font-size: 13px; line-height: 1.8; }
+    .ok { color: #2f7d46; } .ng { color: #b03a5b; }
+    .err { background: #fff5f8; border-radius: 8px; padding: 8px 12px; font-size: 13px; color: #b03a5b; margin-top: 8px; }
+  </style>
+</head>
+<body>
+
+  <div class="topBar">
+    <h1>通知設定</h1>
+    <form method="post" action="{{ url_for('admin.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="logoutBtn" type="submit">ログアウト（{{ admin.username }}）</button>
+    </form>
+  </div>
+
+  <nav class="nav">
+    <a href="{{ url_for('admin_home.home') }}">← 管理者ホーム</a>
+    <a href="{{ url_for('feedback_admin.index') }}">← お問い合わせ・アンケート管理にもどる</a>
+  </nav>
+
+  {% with messages = get_flashed_messages() %}
+    {% for m in messages %}<div class="flashMsg">{{ m }}</div>{% endfor %}
+  {% endwith %}
+
+  {% if not ready %}
+    <div class="card">
+      <p>通知設定用のテーブルが、まだ作られていません。</p>
+      <p class="hint">デプロイ時の <code>flask db upgrade</code> が済むと、この画面が使えるようになります。</p>
+    </div>
+  {% else %}
+
+  <div class="card">
+    <form method="post" action="{{ url_for('feedback_admin.notify_settings') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <label class="field" for="notify_email">通知先メールアドレス</label>
+      <input type="email" id="notify_email" name="notify_email" maxlength="255" value="{{ form.email }}" placeholder="例：mirror.support@gmail.com" autocomplete="off">
+      <p class="hint">空にして保存すると、通知は送られません。</p>
+
+      <label class="check">
+        <input type="checkbox" name="notify_inquiry" {% if form.inquiry %}checked{% endif %}>
+        <span>お問い合わせが届いたときに通知する</span>
+      </label>
+      <label class="check">
+        <input type="checkbox" name="notify_survey_only" {% if form.survey_only %}checked{% endif %}>
+        <span>アンケートのみが届いたときにも通知する</span>
+      </label>
+
+      <div class="actions">
+        <button class="btn" type="submit">設定を保存</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <p class="status">
+      メール送信の設定（サーバー側）：
+      {% if mail_ok %}<span class="ok">設定済み</span>{% else %}<span class="ng">未設定</span>（Renderの環境変数 MAIL_USERNAME / MAIL_PASSWORD が必要です）{% endif %}
+    </p>
+    <p class="status">現在保存されている通知先：{% if saved.email %}{{ saved.email }}{% else %}<span class="ng">なし</span>{% endif %}</p>
+    <div class="actions">
+      <form method="post" action="{{ url_for('feedback_admin.notify_test') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn sub" type="submit">テストメールを送信</button>
+      </form>
+    </div>
+    <p class="hint">テストメールは、「保存されている」通知先に送ります。先に設定を保存してください。</p>
+    {% if saved.last_error %}
+      <div class="err">直近の送信失敗（{{ saved.last_error_at.strftime('%Y-%m-%d %H:%M') if saved.last_error_at else '' }} UTC）：{{ saved.last_error }}</div>
+    {% endif %}
+  </div>
+
+  {% endif %}
+</body>
+</html>

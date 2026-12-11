@@ -1,0 +1,75 @@
+/* アプリへの引き継ぎ（/handoff）の画面。ルナの案内所と同じ、夜空の色合い */
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #020816;
+  color: #ffffff;
+  font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  line-height: 1.6;
+}
+
+#handoffApp {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+}
+
+.hoHeader { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.hoBack { color: #7fd6ff; text-decoration: none; font-size: 14px; white-space: nowrap; }
+.hoTitle { margin: 0; font-size: 20px; font-weight: 700; }
+
+.hoCard,
+.hoNotes {
+  border: 2px solid rgba(255, 255, 255, .35);
+  border-radius: 16px;
+  background: rgba(5, 20, 45, .6);
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+.hoLead { margin: 0 0 12px; font-size: 14px; color: #d9ecff; }
+
+.hoTypes { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.hoTypes label {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 48px; padding: 0 12px;
+  border-radius: 12px; border: 1px solid rgba(255, 255, 255, .3);
+  font-size: 14px; cursor: pointer;
+}
+.hoTypes input { width: 20px; height: 20px; accent-color: #7fd6ff; flex: none; }
+.hoCount { margin-left: auto; color: #7fd6ff; white-space: nowrap; }
+
+.hoBtn {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; min-height: 48px; margin-top: 8px; padding: 0 14px;
+  border-radius: 12px; border: 2px solid rgba(255, 255, 255, .55);
+  background: rgba(5, 20, 45, .6); color: #ffffff;
+  font: inherit; font-size: 15px; text-decoration: none; cursor: pointer;
+}
+.hoBtnMain { background: #7fd6ff; border-color: #7fd6ff; color: #062033; font-weight: 700; }
+.hoBtn:disabled { opacity: .45; cursor: default; }
+
+.hoProgress { min-height: 1.6em; margin: 10px 0 0; font-size: 13px; color: #d9ecff; }
+
+.hoCodeLabel { margin: 6px 0 4px; font-size: 13px; color: #d9ecff; }
+.hoCode {
+  margin: 0; padding: 12px 8px;
+  border-radius: 12px; background: rgba(255, 255, 255, .08);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: clamp(22px, 7vw, 30px); font-weight: 700; letter-spacing: .08em;
+  text-align: center; user-select: all; word-break: break-all;
+}
+
+.hoFileBox { margin-top: 18px; }
+.hoFileName { margin: 0; font-size: 13px; color: #d9ecff; word-break: break-all; }
+
+.hoSkipped { margin: 14px 0 0; font-size: 13px; color: #ffd27f; }
+
+.hoNotesTitle { margin: 0 0 6px; font-weight: 700; font-size: 14px; }
+.hoNotes ul { margin: 0; padding-left: 1.2em; font-size: 13px; color: #d9ecff; }
+.hoNotes li + li { margin-top: 4px; }
+
+[hidden] { display: none !important; }

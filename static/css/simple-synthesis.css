@@ -1,0 +1,744 @@
+/* ===============================
+   Mirror Synthesis Design
+   (consolidated: canvas + primary controls pinned, no back-and-forth scrolling)
+=============================== */
+:root {
+  --bg: #f8f2f7;
+  --surface: rgba(255,255,255,0.85);
+  --surface-2: #fff6fb;
+  --pink: #e99abd;
+  --pink-soft: #f8d8e7;
+  --pink-deep: #d46b91;
+  --text: #6b4b5a;
+  --text-dim: #a98498;
+  --line: rgba(233,154,189,0.35);
+  --shadow: 0 20px 50px rgba(220,150,180,0.25);
+  --person: #7fb3d9;
+  --cloth: #e0a35c;
+  --radius: 14px;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  height: 100dvh;
+  background: #f3d5e4;
+  font-family: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", sans-serif;
+  overscroll-behavior-y: contain;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background:
+    radial-gradient(circle at center, #ffffff 0%, #f8e6ef 45%, #f3d5e4 100%);
+  overflow: hidden;
+  padding: 20px;
+}
+
+.container { display:flex; align-items:center; justify-content:center; width:100%; height:100%; }
+
+/* ===============================
+   スマホ枠（デスクトップ表示のときの見た目）
+=============================== */
+.app {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  height: 100%;
+  max-height: 780px;
+  aspect-ratio: 390/820;
+  background: linear-gradient(160deg, rgba(255,255,255,.95), rgba(255,240,248,.9));
+  border-radius: 40px;
+  box-shadow:
+    0 30px 70px rgba(200,120,160,.25),
+    inset 0 0 40px rgba(255,255,255,.8);
+  padding: 28px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 3px solid rgba(238, 133, 173, 0.95);
+}
+
+.app::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 70px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--pink-soft);
+  opacity: .8;
+}
+/* 新規追加：スマートフォンのホーム画面へ戻るボタン */
+#homeBtn {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  z-index: 1000;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid rgba(233, 154, 189, 0.7);
+  background: rgba(255, 255, 255, 0.9);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.eyebrow {
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: .28em;
+  color: var(--pink-deep);
+  font-weight: 700;
+  margin: 4px 0 2px;
+  opacity: .75;
+  flex-shrink: 0;
+}
+
+.chatArea {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  position: relative;
+}
+
+/* ===============================
+   実機スマホ表示: 装飾フレームを外してフルスクリーン化
+=============================== */
+@media (max-width: 480px) {
+  body { padding: 0; background: #fff6fb; }
+
+  .app {
+    max-width: 100%;
+    width: 100%;
+    height: 100dvh;
+    max-height: none;
+    aspect-ratio: auto;
+    border-radius: 0;
+    border: none;
+    box-shadow: none;
+    padding: calc(10px + env(safe-area-inset-top)) 14px calc(10px + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, #fff6fb, #f8e6ef);
+  }
+
+  .app::before { display: none; }
+}
+
+/* ===============================
+   選択画面（今は合成画面のみ使用のため非表示）
+=============================== */
+#selectArea {
+  display: none;
+}
+
+/* ===============================
+   合成画面
+=============================== */
+#synthesisArea {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pink) transparent;
+}
+
+#synthesisArea::-webkit-scrollbar { width: 5px; }
+#synthesisArea::-webkit-scrollbar-thumb {
+  background: var(--pink);
+  border-radius: 3px;
+}
+
+.synth-title {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pink-deep);
+  margin: 2px 0 8px;
+  flex-shrink: 0;
+}
+
+/* ---------- 常に読み込む画像（最初の一回だけ触る想定） ---------- */
+.ctrl-block.load-block {
+  flex-shrink: 0;
+  margin: 0 2px 10px;
+}
+
+/* ---------- 固定表示エリア：Canvas + レイヤー切替 + 全体スケール ---------- */
+.pinned {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  flex-shrink: 0;
+  background: var(--bg);
+  background: linear-gradient(180deg, #fdf3f8, #fdf3f8 92%, rgba(253,243,248,0));
+  padding: 0 2px 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ---------- ステージ（Canvas） ---------- */
+.stage-panel {
+  position: relative;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  box-shadow: var(--shadow);
+}
+
+#stage {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+  touch-action: none; /* ブラウザ標準のパン/ズームを無効化し、自前のドラッグ・ピンチに一本化 */
+  cursor: grab;
+  background-image:
+    linear-gradient(45deg, #f3e2ec 25%, transparent 25%),
+    linear-gradient(-45deg, #f3e2ec 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #f3e2ec 75%),
+    linear-gradient(-45deg, transparent 75%, #f3e2ec 75%);
+  background-size: 18px 18px;
+  background-position: 0 0, 0 9px, 9px -9px, -9px 0px;
+  background-color: #fffbfd;
+}
+
+#stage:active { cursor: grabbing; }
+
+/* 新規追加：服専用canvas。#stage(人物)の上に重ねる。
+   なじませ消しゴムで服だけを消せるよう、レイヤーを分けている。 */
+#stageWrap {
+  position: relative;
+  width: 100%;
+}
+#stageCloth {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  pointer-events: none; /* 消しゴムモード中だけ有効にする */
+}
+#stageCloth.eraseActive {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.stage-hint {
+  margin: 0;
+  font-size: 10px;
+  color: var(--text-dim);
+  text-align: center;
+}
+
+/* ---------- 操作パネル共通 ---------- */
+.ctrl-block {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  flex-shrink: 0;
+}
+
+.ctrl-block h2 {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: var(--pink-deep);
+  margin: 0 0 8px;
+}
+
+/* ファイル選択行：タップ領域をしっかり確保 */
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  min-height: 40px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.file-row:last-child { margin-bottom: 0; }
+
+.file-row input[type="file"] {
+  flex: 1;
+  font-size: 11px;
+  color: var(--text-dim);
+  min-width: 0;
+}
+
+.file-row input[type="file"]::file-selector-button {
+  padding: 7px 11px;
+  margin-right: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--pink-deep);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.tag {
+  display: inline-block;
+  min-width: 34px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 7px;
+  border-radius: 999px;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.tag-person { background: var(--person); }
+.tag-cloth { background: var(--cloth); }
+
+/* ---------- 人物：ファイル選択 / カメラ撮影の切り替えボタン ---------- */
+.file-actions {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+
+.file-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 8px 6px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--pink-deep);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  white-space: nowrap;
+}
+
+.file-btn:active {
+  border-color: var(--pink-deep);
+  background: var(--pink-soft);
+}
+
+.fileImage, .cameraImage {
+   width: 38px;
+  height: 48px;
+}
+/* 新規追加：取得済みラベル（緑のチェック） */
+.acquireCheck {
+  font-size: 12px;
+  font-weight: 700;
+  color: #3fa65a;
+  opacity: 0;
+  transition: opacity .15s ease;
+  flex-shrink: 0;
+}
+.acquireCheck.visible { opacity: 1; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- レイヤー切替（固定エリア内） ---------- */
+.layer-switch {
+  display: flex;
+  gap: 8px;
+}
+
+.layer-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 8px 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--text-dim);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color .15s ease, color .15s ease, background .15s ease;
+}
+
+.layer-btn.active {
+  color: var(--pink-deep);
+  background: var(--pink-soft);
+  border-color: var(--pink);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dot-person { background: var(--person); }
+.dot-cloth { background: var(--cloth); }
+
+/* ---------- スライダー共通 ---------- */
+.slider-row { margin-bottom: 12px; }
+.slider-row:last-child { margin-bottom: 0; }
+
+.slider-row label {
+  display: block;
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-bottom: 5px;
+}
+
+.slider-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.slider-line input[type="range"] {
+  flex: 1;
+  accent-color: var(--pink);
+  height: 30px;
+  touch-action: pan-x;
+}
+
+.slider-line input[type="range"]::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+}
+
+.slider-line input[type="range"]::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+}
+
+.step-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--pink-deep);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  flex-shrink: 0;
+}
+
+.val {
+  min-width: 40px;
+  text-align: right;
+  font-size: 11px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 固定エリア内の「全体スケール」カード ---------- */
+.pin-scale { padding: 10px 12px 4px; }
+.pin-scale .slider-row { margin-bottom: 4px; }
+
+/* ---------- 折りたたみ：幅・高さの個別調整 ---------- */
+.adv-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: none;
+  border: none;
+  padding: 2px 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--pink-deep);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.adv-toggle .chev {
+  transition: transform .2s ease;
+  font-size: 10px;
+}
+
+.adv-toggle[aria-expanded="true"] .chev {
+  transform: rotate(180deg);
+}
+
+.adv-body {
+  overflow: hidden;
+  max-height: 0;
+  transition: max-height .25s ease;
+}
+
+.adv-body.open {
+  max-height: 220px;
+}
+
+.adv-body-inner {
+  padding-top: 12px;
+}
+
+/* ---------- 下部：スクロール領域 ---------- */
+.scroll-tail {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 2px 16px;
+}
+
+.reset-btn {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--pink-deep);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.reset-btn:active { border-color: var(--pink-deep); background: var(--pink-soft); }
+
+/* 新規追加：SAVEボタン・保存ステータス */
+.saveBtn {
+  background: linear-gradient(145deg, #9cd7f1, #6bb7e0);
+  color: #1b3a4a;
+  border-color: #6bb7e0;
+}
+.saveBtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.saveStatusMessage {
+  margin: -4px 0 0;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--pink-deep);
+  min-height: 14px;
+}
+
+/* 新規追加：完成プレビュー（Stage上に重ねて少し大きめに表示） */
+#finalPreviewWrap {
+  display: none;
+  position: absolute;
+  inset: 6%;
+  z-index: 50;
+  background: rgba(255, 255, 255, 0.97);
+  border: 3px solid #e784a8;
+  border-radius: 14px;
+  padding: 8px;
+  box-shadow: 0 10px 30px rgba(200, 120, 160, 0.35);
+}
+#finalPreviewImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.note { padding: 10px 12px; }
+.note p {
+  margin: 0 0 5px;
+  font-size: 10px;
+  line-height: 1.6;
+  color: var(--text-dim);
+}
+.note p:last-child { margin-bottom: 0; }
+
+/* ============================================================
+   新規追加：確定OK・なじませ消しゴム
+   （ノーマル合成と同じ流れ：OK → なじませ消しゴム → SAVE）
+============================================================ */
+
+#confirmBtn {
+  position: relative;
+  top: 306px;
+  left: 136px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #f19b19c5;
+  border: 2px solid #f1b355cb;
+  color: #fff;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+  z-index: 150;
+}
+#confirmBtn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+#eraseModeBtn {
+  align-self: center;
+  padding: 6px 14px;
+  border-radius: 20px;
+  border: 2px solid rgba(233, 154, 189, 0.7);
+  background: #fff;
+  color: #a85d7e;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#eraseModeBtn.active {
+  background: #d94f7d;
+  color: #fff;
+}
+
+#eraseControls {
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+}
+.eraseControlRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-dim);
+  font-weight: 700;
+}
+.eraseControlRow input[type="range"] {
+  width: 90px;
+}
+
+#eraseBrushCursor {
+  position: absolute;
+  border: 2px solid rgba(217, 79, 125, 0.9);
+  background: rgba(217, 79, 125, 0.12);
+  border-radius: 50%;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  z-index: 400;
+  display: none;
+}
+
+/* ---------------------------------------------------------
+   完成プレビューのバラの枠（合成が終わったことが分かるように見せるだけ）
+   ・前と同じく、白い台紙で合成の画面全体を覆う（下の画面が透けないように）
+   ・その真ん中に、横2：縦3のバラの枠を比率を崩さずに置く
+   ・写真は枠の内側（透明な部分）に収める。保存する写真には枠を付けない
+   ・上の #finalPreviewWrap / #finalPreviewImg の指定は消さず、ここで上書きする
+   --------------------------------------------------------- */
+#finalPreviewWrap {
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 10px 30px rgba(200, 120, 160, 0.25);
+  overflow: hidden;
+}
+
+/* 枠：台紙の高さの96%、横2：縦3、真ん中 */
+.finalPreviewFrame {
+  position: absolute;
+  top: 2%;
+  left: 50%;
+  height: 96%;
+  width: auto;
+  aspect-ratio: 2 / 3;
+  max-width: 100%;
+  transform: translateX(-50%);
+  object-fit: fill;
+  pointer-events: none;
+}
+
+/* 写真：枠の内側（枠の高さの78%・枠の幅の70%）に収める */
+#finalPreviewImg {
+  position: absolute;
+  top: calc(2% + 96% * 0.11);
+  left: 50%;
+  height: calc(96% * 0.78);
+  width: auto;
+  aspect-ratio: 0.598;
+  max-width: 100%;
+  transform: translateX(-50%);
+  object-fit: contain;
+}
+
+/* ---------------------------------------------------------
+   シンプル合成の段階（人物OK → 服OK → 完成）
+   ・「人物を操作」「服を操作」の切り替えの代わりに、OKと「戻る」を置く（同じ場所・同じ見た目）
+   --------------------------------------------------------- */
+.step-row .step-back-btn {
+  flex: 0 0 auto;
+  min-width: 76px;
+}
+.step-row .step-ok-btn {
+  font-weight: 700;
+}
+.step-row [hidden] {
+  display: none;
+}
+.step-hint {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--pink-deep);
+  text-align: center;
+  min-height: 1.5em;
+}
+.cloth-lock-note {
+  margin: 4px 0 0;
+  font-size: 10.5px;
+  color: var(--text-dim);
+  text-align: right;
+}
+.cloth-lock-note[hidden] {
+  display: none;
+}
+.file-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ctrl-block input[type="range"]:disabled,
+.step-btn:disabled {
+  opacity: 0.4;
+}

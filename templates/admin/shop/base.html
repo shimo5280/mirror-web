@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block title %}ショップ管理{% endblock %} - ショップ管理</title>
+  <style>
+    body { font-family: sans-serif; background: #f8f2f7; margin: 0; padding: 24px; color: #333; }
+    h1 { font-size: 20px; margin: 0; }
+    h2 { font-size: 16px; margin: 28px 0 10px; }
+    a { color: #a85d7e; }
+    .topBar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 12px; flex-wrap: wrap; }
+    .topBar form { margin: 0; }
+    .logoutBtn { font-size: 13px; color: #a85d7e; background: none; border: none; cursor: pointer; text-decoration: underline; }
+    .nav { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .nav a { font-size: 13px; text-decoration: none; padding: 6px 14px; border-radius: 18px; background: #fff; border: 1px solid #ecc9da; }
+    .nav a.current { background: #d94f7d; color: #fff; border-color: #d94f7d; }
+    .flashMsg { background: #ffe3ee; color: #a85d7e; padding: 8px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 14px; }
+    .card { background: #fff; padding: 16px; border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,0.08); margin-bottom: 14px; }
+    .hint { font-size: 12px; color: #888; margin: 4px 0 0; line-height: 1.6; }
+    .emptyState { color: #999; font-size: 14px; }
+    .btn { display: inline-block; padding: 8px 18px; border: none; border-radius: 20px; background: #d94f7d; color: #fff; font-weight: bold; cursor: pointer; font-size: 14px; text-decoration: none; }
+    .btn.sub { background: #eee; color: #555; font-weight: normal; }
+    .btn.danger { background: #c0392b; }
+    .btn.small { padding: 5px 12px; font-size: 12px; }
+    .badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #eee; color: #666; }
+    .badge.on { background: #dff3e4; color: #2f7d46; }
+    .badge.off { background: #eee; color: #777; }
+    .badge.cosplay { background: #ffe3ee; color: #a85d7e; }
+    label.field { display: block; font-size: 13px; color: #555; margin: 14px 0 4px; font-weight: bold; }
+    input[type=text], input[type=number], select, textarea { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; font-family: inherit; }
+    .req { color: #c0392b; font-size: 11px; margin-left: 4px; }
+    .opt { color: #999; font-size: 11px; margin-left: 4px; font-weight: normal; }
+    .row { display: flex; gap: 14px; flex-wrap: wrap; }
+    .row > * { flex: 1 1 160px; }
+    .radios { display: flex; gap: 18px; font-size: 14px; flex-wrap: wrap; }
+    .radios label { cursor: pointer; }
+    .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 18px; }
+    .actions form { margin: 0; }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+  <div class="topBar">
+    <h1>ショップ管理（LUMIÈRE by ミラー）</h1>
+    <form method="post" action="{{ url_for('admin.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="logoutBtn" type="submit">ログアウト（{{ admin.username }}）</button>
+    </form>
+  </div>
+
+  <nav class="nav">
+    <a href="{{ url_for('shop_admin.index') }}" class="{% if nav == 'items' %}current{% endif %}">商品の一覧</a>
+    <a href="{{ url_for('shop_admin.item_new') }}" class="{% if nav == 'new' %}current{% endif %}">＋ 商品を登録</a>
+    <a href="{{ url_for('shop_admin.categories') }}" class="{% if nav == 'categories' %}current{% endif %}">系統（カテゴリ）の管理</a>
+    <a href="{{ url_for('shop') }}" target="_blank" rel="noopener">ショップ画面を見る</a>
+    <a href="{{ url_for('admin.panel') }}">共通画像の管理</a>
+  </nav>
+
+  {% with messages = get_flashed_messages() %}
+    {% for m in messages %}<div class="flashMsg">{{ m }}</div>{% endfor %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+
+</body>
+</html>

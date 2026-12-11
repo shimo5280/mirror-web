@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ja">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Mirror</title>
+
+        <link rel="icon" type="image/png" sizes="48x48" href="{{ url_for('static', filename='icons/favicon48.ico') }}">
+        <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='icons/favicon32.ico') }}">
+        <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='icons/favicon16.ico') }}">
+
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/mobile-mirror.css') }}">
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/album-page.css') }}">
+        </head>
+    <body>
+        <section id="pageTop">
+  <div class="mobile-mirrorWrap">
+    <div class="mobile-roomCenterBg">
+    <img src="{{ url_for('static', filename='images/backgrounds/room-center.png') }}"
+         alt="ルームセンター">
+    </div>
+        
+    <!-- 鏡 -->
+  <div id="mobile-mirrorWrap">
+    <img id="mobile-mirror-bg" src="{{ url_for('static', filename='images/furnitures/mirror-bg.png') }}"
+         alt="鏡の中">
+  </div>
+
+    <div id="mobile-mirrorVisionWrap">
+    <div id="mobile-mirrorVision">
+      <img id="mobile-mirrorInner" src="" alt="">
+    </div>
+
+    <img id="mobile-frame" src="{{ url_for('static', filename='images/furnitures/frame.png') }}"
+         alt="鏡">
+
+    <button id="mobile-mirrorCloseBtn" type="button">CLOSE</button>
+  </div>
+  
+
+  <!-- 絵画-->
+  <img id="mobile-painting" src="{{ url_for('static', filename='images/seasons/summer.png') }}"
+       alt="絵画">
+    <!-- 掛け時計-->
+<div id="mobile-clockArea">
+  <img id="mobile-clock" src="{{ url_for('static', filename='images/furnitures/clock.png') }}"
+       alt="">
+  <div id="mobile-hourHand"></div>
+  <div id="mobile-minuteHand"></div>
+  <div id="mobile-secondHand"></div>
+  <div id="mobile-clockCenter"></div>
+</div>
+</div>
+<!-- 左右の矢印は画面の端に固定するので、拡大・縮小する部屋（.mobile-mirrorWrap）の外に置く -->
+<button id="mobile-centerLeftBtn">
+  <img id="mobile-centerLeftArrow" 
+     src="{{ url_for('static', filename='images/left-arrow.png') }}"
+       alt="左矢印">
+</button>
+<button id="mobile-centerRightBtn">
+  <img id="mobile-centerRightArrow" 
+     src="{{ url_for('static', filename='images/right-arrow.png') }}"
+       alt="右矢印">
+</button>
+</section>
+
+<!-- 部屋左側-->
+<section id="pageRoomLeft" class="hidden">
+  
+  <div class="mobile-mirrorLeftWrap">
+  <div class="mobile-roomLeftBg">
+    <img src="{{ url_for('static', filename='images/backgrounds/room-left.png') }}" 
+         alt="ルーム左">
+    </div>
+
+  <!-- クローゼットの扉 閉-->
+ <button id="mobile-closetOpenBtn" type="button">
+  <img id="mobile-closetClosed" 
+       src="{{ url_for('static', filename='images/furnitures/closet.png') }}"
+       alt="">
+ </button>
+  <!-- クローゼット本体（前面に来る） -->
+  <div id="mobile-closetArea">
+    
+    <!-- 季節ボタン -->
+  <div class="mobile-seasonBtn" id="mobile-choiceRow">
+    
+    <button id="mobile-springBtn" class="active">
+      <span class="mobile-seasonHeart">❤</span>
+      <img id="sakura" 
+           src="{{ url_for('static', filename='images/season-icons/sakura.png') }}"
+           alt="">
+    </button>
+    <button id="mobile-summerBtn">
+       <span class="mobile-seasonHeart">❤</span>
+      <img id="himawari" 
+           src="{{ url_for('static', filename='images/season-icons/himawari.png') }}"
+            alt="">
+
+    </button>
+    <button id="mobile-autumnBtn">
+       <span class="mobile-seasonHeart">❤</span>
+      <img id="momiji" 
+           src="{{ url_for('static', filename='images/season-icons/momiji.png') }}"
+           alt="">
+    </button>
+    <button id="mobile-winterBtn">
+       <span class="mobile-seasonHeart">❤</span>
+      <img id="snow" 
+           src="{{ url_for('static', filename='images/season-icons/snow.png') }}"
+           alt="">
+    </button>
+    <button id="mobile-cosplayBtn">
+       <span class="mobile-seasonHeart">❤</span>
+      <img id="cos" 
+           src="{{ url_for('static', filename='images/season-icons/cos.png') }}"
+           alt="">
+    </button>
+  </div>
+
+<div id ="mobile-closetCloseImage">
+  <img id="mobile-closetOpen" src="{{ url_for('static', filename='images/furnitures/closet-open.png') }}" 
+alt="">
+</div>
+<!-- クローゼット本体（これが背景になる） -->
+  <div id="mobile-closetImage">
+    <img id="mobile-closet-bg" src="{{ url_for('static', filename='images/backgrounds/closet-bg.png') }}"
+         alt="">
+  </div>
+ 
+
+<!-- 左側：5枠スロット -->
+  <div id="mobile-CLOTHES">
+
+  <div class="mobile-clothSlot empty" data-slot="0" type="button">
+
+    <img class="mobile-hangerIcon"
+         src="{{ url_for('static', filename='images/furnitures/hanger.png') }}"
+         alt="">
+         
+  </div>
+
+  <div class="mobile-clothSlot empty" data-slot="1" type="button">
+
+    <img class="mobile-hangerIcon"
+          src="{{ url_for('static', filename='images/furnitures/hanger.png') }}"
+         alt="">
+
+  </div>
+
+  <div class="mobile-clothSlot empty" data-slot="2" type="button">
+
+    <img class="mobile-hangerIcon"
+          src="{{ url_for('static', filename='images/furnitures/hanger.png') }}"
+         alt="">
+
+  </div>
+
+  <div class="mobile-clothSlot empty" data-slot="3" type="button">
+
+    <img class="mobile-hangerIcon"
+          src="{{ url_for('static', filename='images/furnitures/hanger.png') }}"
+         alt="">
+
+  </div>
+
+  <div class="mobile-clothSlot empty" data-slot="4" type="button">
+
+    <img class="mobile-hangerIcon"
+         src="{{ url_for('static', filename='images/furnitures/hanger.png') }}"
+         alt="">
+
+  </div>
+
+</div>
+ <!-- 中央：選択中の服確認エリア -->
+  <div id="mobile-closetOverlay">
+    <img id="mobile-selectedCloth" src="" alt="">
+    <button id="mobile-storageBtn" type="button">
+    収納
+  </button>
+ 
+  <button id="mobile-closetSelectBtn" type="button">Select</button>
+  <div id="mobile-selectDisplay">
+    <p class="mobile-selectText">もう1枚追加しますか？</p>
+    <button id="mobile-selectYesBtn" type="button">追加</button>
+    <button id="mobile-selectNoBtn" type="button">着替え</button>
+  </div>
+  <button id="mobile-closetCloseBtn" type="button">CLOSE</button>
+  </div>
+  
+</div>
+ 
+     
+  </div>
+<!-- 右矢印は画面の端に固定するので、拡大・縮小する部屋の外に置く -->
+  <button id="mobile-roomRightBtn" type="button">
+  <img id="mobile-roomRightArrow"
+       src="{{ url_for('static', filename='images/right-arrow.png') }}"
+       alt="右矢印">
+</button>
+
+</section>
+
+<section id="pageRoomRight" class="hidden">
+  
+<div class="mobile-mirrorRightWrap">
+    <div class="mobile-roomRightBg">
+      <img src="{{ url_for('static', filename='images/backgrounds/room-right.png') }}" alt="ルーム右">
+     </div>
+    
+   <!-- アルバム-->
+  <div id="mobile-memorialArea">
+  <img id="mobile-albumScreen" src="{{ url_for('static', filename='images/furnitures/albumscreen.png') }}" 
+        alt="">
+    <div id="mobile-memorialVision">   
+    <div id="mobile-albumPage">
+      <button id="mobile-photoBtn" type="button">
+         <img id="mobile-photoImage" src="" alt="">
+      <div id="mobile-photo1" class="photoSlot"></div>
+      </button>
+      <button id="mobile-photoBtn" type="button">
+         <img id="mobile-photoImage" src="" alt="">
+      <div id="mobile-photo2" class="photoSlot"></div>
+      </button>
+      <button id="mobile-photoBtn" type="button">
+         <img id="mobile-photoImage" src="" alt="">
+      <div id="mobile-photo3" class="photoSlot"></div>
+      </button>
+      <button id="mobile-photoBtn" type="button">
+         <img id="mobile-photoImage" src="" alt="">
+      <div id="mobile-photo4" class="photoSlot"></div>
+      </button>
+    </div>
+    </div>
+  </div>
+  <button id="mobile-albumBtn">
+  <img id="mobile-album"
+       src="{{ url_for('static', filename='images/furnitures/album.png') }}"
+       alt="アルバム">
+</button>
+ <!-- スマートフォン-->     
+  <div id="mobile-phoneWrap">
+  <div id="mobile-phoneScreen">
+    <p>画面をタップしてね</p>
+  </div>
+  <button id="mobile-phoneBtn" type="button">
+  <img id="mobile-phoneFrame" src="/static/images/furnitures/smartphone.png" alt="">
+  </button>
+</div>
+  </div>
+<!-- 写真の拡大表示（画面いっぱい）と左矢印は、拡大・縮小する部屋（.mobile-mirrorRightWrap）の外に置く -->
+   <div id="mobile-memorialScreen">
+    <img id="mobile-albumInner" src="" alt="">
+    <img id="mobile-memorialFrame"
+       src="{{ url_for('static', filename='images/furnitures/memorialframe.png') }}"
+       alt="写真枠">
+   </div>
+<button id="mobile-roomLeftBtn" type="button">
+  <img id="mobile-roomLeftArrow"
+        src="{{ url_for('static', filename='images/left-arrow.png') }}"
+        alt="左矢印">
+</button>
+</section>
+
+<!-- 新ストレージ(V2)：スマホのクローゼットで入れた服を、5枠に映す（読み取り専用） -->
+<script src="{{ url_for('static', filename='js/mobile-stage-scale.js') }}"></script>
+<script src="{{ url_for('static', filename='js/mirror-storage-v2.js') }}"></script>
+<script src="{{ url_for('static', filename='js/album-v2.js') }}"></script>
+<script src="{{ url_for('static', filename='js/synthesis-work-state.js') }}"></script>
+<script src="{{ url_for('static', filename='js/room-closet-v2.js') }}"></script>
+<script src="{{ url_for('static', filename='js/mobile-mirror.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dressup-effect.js') }}?v=1"></script>
+<script src="{{ url_for('static', filename='js/season-painting.js') }}?v=1"></script>
+<script src="{{ url_for('static', filename='js/page-restore-guard.js') }}?v=3"></script>   
+
+</body>
+</html>

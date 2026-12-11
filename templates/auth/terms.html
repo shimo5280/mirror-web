@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>利用規約 - Mirror</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='auth/auth.css') }}">
+</head>
+<body class="authBody legalBody">
+  <div class="authCard legalCard">
+    <p class="authTitle">利用規約</p>
+    <p class="legalVersion">第 {{ terms_version }} 版</p>
+
+    <div class="legalBody-inner">
+      {% include "auth/_terms_text.html" %}
+    </div>
+
+    <a class="legalClose" href="javascript:window.close();">閉じる</a>
+  </div>
+</body>
+</html>

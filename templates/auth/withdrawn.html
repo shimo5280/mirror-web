@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>退会の手続きをしました - Mirror</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='auth/auth.css') }}">
+</head>
+<body class="authBody" data-owner-key="{{ owner_key }}" data-clear-synthesis="1">
+  <div class="authCard">
+    <p class="authTitle">退会の手続きをしました</p>
+    <p class="onboardingMessage">ご利用ありがとうございました。</p>
+    <p class="onboardingMessage">{{ grace_days }}日以内なら、同じメールアドレスとパスワードでログインすると、復活できます。{{ grace_days }}日をすぎると、アカウントは完全に削除されます。</p>
+    <p class="onboardingMessage">この端末に保存されている画像・クローゼットは、今は、そのまま残してあります（復活したときに、そのまま使えます）。</p>
+    <p class="onboardingMessage" id="cleanupStatus"></p>
+    <button type="button" class="authSubmit" id="cleanupBtn" style="margin-bottom:10px;">この端末の画像を、今すぐ削除する</button>
+    <a class="authSubmit onboardingLinkBtn" href="{{ url_for('index') }}">トップへ</a>
+  </div>
+  <script src="{{ url_for('static', filename='js/session-cleanup.js') }}?v=1"></script>
+  <script src="{{ url_for('static', filename='auth/withdraw-cleanup.js') }}"></script>
+</body>
+</html>

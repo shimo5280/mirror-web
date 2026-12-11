@@ -1,0 +1,714 @@
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* 新規追加：全体をまとめて縮小するための基準枠。
+   中の絶対配置(position:absolute/fixed)は、すべてこの枠を
+   基準にするようposition:relativeにしている。 */
+#storageApp {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.storageWrap {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.storage-bg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* ストレージ切替タブ（素材 / 合成済み / アルバム） */
+#storageCategoryTabs {
+  position: absolute;
+  top: 28%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: -148px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  z-index: 5;
+}
+
+.categoryTabBtn {
+  padding: 6px 16px;
+  border-radius: 999px;
+
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  background: rgba(5, 20, 45, 0.45);
+  backdrop-filter: blur(4px);
+
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  cursor: pointer;
+
+  transition: background .15s ease, border-color .15s ease;
+}
+
+.categoryTabBtn.active {
+  border-color: #7fd6ff;
+  background: rgba(15, 60, 110, 0.75);
+}
+
+/* 「＋ 服・素材を追加」ボタン（素材タブを見ているときだけ出す） */
+#clothesAddBtn {
+  position: absolute;
+  top: 28%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: -186px;
+
+  padding: 6px 18px;
+  border-radius: 999px;
+
+  border: 2px dashed rgba(255, 255, 255, 0.85);
+  background: rgba(5, 20, 45, 0.35);
+
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+
+  z-index: 5;
+  transition: background .15s ease;
+}
+
+#clothesAddBtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+#clothesAddBtn:not(:disabled):active {
+  transform: translateX(-50%) scale(0.97);
+}
+
+/* 4つの長方形エリア（画像が増えてもここがスクロールする） */
+#ClothesCollection {
+  position: absolute;
+  top: 28%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: -102px;
+  display: grid;
+  grid-template-columns: repeat(2, 180px);
+  grid-auto-rows: 240px;
+
+  column-gap: 25px;
+  row-gap: 20px;
+  z-index: 5;
+
+  max-height: 40vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 4px;
+}
+
+/* 各スロット */
+.storageSlot {
+  position: relative;
+  width: 180px;
+  height: 240px;
+
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  border-radius: 12px;
+
+  background: rgba(5, 20, 45, 0.45);
+  backdrop-filter: blur(4px);
+
+  color: white;
+  cursor: pointer;
+  overflow: hidden;
+
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+/* 画像が入っているスロット：選べることが分かるようにポインタのまま */
+.storageSlot.filled {
+  cursor: pointer;
+}
+
+/* 空のスロット：押しても何も起きないことが分かるように */
+.storageSlot.empty {
+  cursor: default;
+}
+
+/* 選択中のスロット：枠を光らせる */
+.storageSlot.selected {
+  border-color: #7fd6ff;
+  box-shadow: 0 0 14px rgba(127, 214, 255, 0.85);
+}
+
+/* スロット内に表示する画像本体 */
+.storageSlotImg {
+  position: absolute;
+  inset: 10px;
+  width: calc(100% - 20px);
+  height: calc(100% - 20px);
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* 中の選択中ラベル：普段は隠れていて、選択中だけ表示する */
+.storageSelectedLabel {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+
+  font-size: 16px;
+  font-weight: bold;
+  color: white;
+
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(0, 10, 30, 0.6);
+
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .15s ease;
+}
+
+.storageSlot.selected .storageSelectedLabel {
+  opacity: 1;
+}
+
+/* 保管枠のすぐ下：ページ切り替え（◀ 現在ページ / 総ページ数 ▶）と削除ボタン */
+#ClothesPager {
+  position: absolute;
+  top: 28%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: 160px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  white-space: nowrap;
+
+  z-index: 5;
+}
+
+/* 選択中の画像を削除するボタン（選択中だけ表示） */
+#lunaDeleteBtn {
+  margin-left: 6px;
+  padding: 6px 16px;
+  border-radius: 999px;
+
+  border: 2px solid rgba(255, 150, 150, 0.9);
+  background: rgba(90, 15, 25, 0.6);
+  backdrop-filter: blur(4px);
+
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#lunaDeleteBtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.pagerBtn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  background: rgba(5, 20, 45, 0.55);
+  color: white;
+
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pagerBtn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.pagerLabel {
+  color: white;
+  font-size: 13px;
+  min-width: 3.5em;
+  text-align: center;
+}
+
+
+/* 説明枠 */
+#explanation {
+  position: absolute;
+  left: 50%;
+  bottom: 70px;
+  transform: translateX(-50%);
+
+  width: 52%;
+  padding: 18px 24px;
+
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: rgba(0, 10, 30, 0.45);
+  color: white;
+  text-align: center;
+
+  z-index: 4;
+}
+
+#explanation h1 {
+  margin: 0 0 10px;
+  font-size: 28px;
+}
+
+#explanation p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.6;
+}
+.explanation-character {
+  position: absolute;
+  width: 300px;
+  height: 500px;
+  left: 138px;
+  bottom: 48px;
+  z-index: 5;
+}
+.character-image {
+  width: 320px;
+  height: 500px;
+  object-fit: cover;
+}
+/* ルナの名前札：キャラクターの足元に、ゲームのキャラクターカードのように */
+.luna-nameplate {
+  position: absolute;
+  left: 50%;
+  bottom: 34px;
+  transform: translateX(-50%);
+
+  padding: 6px 22px;
+  border-radius: 999px;
+
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: rgba(5, 20, 45, 0.55);
+  backdrop-filter: blur(3px);
+
+  color: white;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  white-space: nowrap;
+
+  z-index: 6;
+}
+
+/* ルナの一言：案内人であることが自然に伝わる短いセリフ */
+.luna-speech {
+  position: absolute;
+  left: 232px;
+  bottom: 312px;
+  margin-bottom: 16px;
+  width: 230px;
+
+  padding: 12px 16px;
+  border-radius: 14px;
+
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: rgba(5, 20, 45, 0.55);
+  backdrop-filter: blur(3px);
+
+  color: white;
+  font-size: 14px;
+  line-height: 1.7;
+
+  z-index: 6;
+}
+
+/* 吹き出しの三角（ルナの方を向く） */
+.luna-speech::after {
+  content: "";
+  position: absolute;
+  left: 36px;
+  top: 100%;
+
+  border-width: 9px 8px 0 8px;
+  border-style: solid;
+  border-color: rgba(11, 26, 51, 0.9) transparent transparent transparent;
+}
+/* 「この子をルナに持っていってもらう」ボタン
+   （シンプル合成など、呼び出し元がある時だけ表示） */
+#lunaConfirmPickBtn {
+  position: absolute;
+  top: 28%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: 260px;
+
+  padding: 10px 26px;
+  border-radius: 999px;
+
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: rgba(15, 60, 110, 0.65);
+  backdrop-filter: blur(3px);
+
+  color: white;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  cursor: pointer;
+
+  z-index: 6;
+  transition: opacity .15s ease, transform .1s ease;
+}
+
+#lunaConfirmPickBtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+#lunaConfirmPickBtn:not(:disabled):active {
+  transform: translateX(-50%) scale(0.97);
+}
+
+/* ===============================
+   スマホ幅のとき：#storageApp内部の配置(px・%指定)は
+   PC版と一切変えず、見た目全体をtransform:scaleで縮小するだけ。
+   縮小率は仮の値なので、実機を見ながら自由に調整して良い。
+=============================== */
+@media (max-width: 768px) {
+ 
+ #ClothesCollection {
+  margin-left: 24px;
+  column-gap: 8px;
+  row-gap: 6px;
+ }
+
+  .storageSlot {
+    width: 140px;
+    height: 200px;
+    gap: 8px;
+  }
+
+  /* スマホでは枠が低いぶん、ページ切り替えも上に詰める */
+  #ClothesPager {
+    margin-top: 118px;
+  }
+ 
+ .luna-speech {
+  bottom: 230px;
+  left: 92px;
+  font-size: 10px;
+  width: 168px;
+ }
+#explanation {
+  position: absolute;
+  left: 264px;
+  bottom: 36px;
+  transform: translateX(-50%);
+
+  width: 168;
+  height: 80px;
+  padding: 12px 20px;
+
+  z-index: 4;
+}
+
+#explanation h1 {
+  font-size: 12px;
+}
+
+#explanation p {
+  font-size: 10px;
+}
+.explanation-character {
+  
+  width: 220px;
+  height: 260px;
+   left: 2px;
+  bottom: -62px;
+}
+.luna-nameplate {
+  font-size: 11px;
+  bottom: 118px;
+  left: 48px;
+}
+  .character-image {
+    width: 128px;
+    height: 168px;
+}
+#lunaConfirmPickBtn {
+  margin-top: 160px;
+}
+}
+
+/* ===== スマホ（幅480px以下）：右下の「保管説明」の箱を、画面の右端を基準にする =====
+   位置を px で固定していたため、幅360pxで右にはみ出し、文字が箱の下にあふれていた。
+   ・幅390px前後の見た目は、ほぼ今のまま（左端 約143px、幅 約243px）
+   ・481〜768px の見た目は、今までと変えない
+   ※ 必ず、ファイルの一番最後に置く（上の設定を上書きするため） */
+@media (max-width: 480px) {
+  #explanation {
+    left: auto;
+    right: 4px;
+    transform: none;
+    width: min(calc(100% - 191px), 224px);
+    height: auto;
+    min-height: 80px;
+  }
+}
+
+/* ---------------------------------------------------------
+   「＋ 人物を追加」と「＋ 服・素材を追加」を横に並べる枠
+   ・位置は、これまでの「＋ 服・素材を追加」と同じ場所（上の #clothesAddBtn と同じ値）
+   ・中のボタンは枠に合わせて並べるので、ボタン自身の位置指定はここで打ち消す
+   --------------------------------------------------------- */
+#materialAddBtns {
+  position: absolute;
+  top: 28%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: -186px;
+
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  white-space: nowrap;
+  z-index: 5;
+}
+
+#materialAddBtns #clothesAddBtn,
+#materialAddBtns #personAddBtn {
+  position: static;
+  transform: none;
+  margin-top: 0;
+}
+
+#materialAddBtns #clothesAddBtn:not(:disabled):active,
+#materialAddBtns #personAddBtn:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+/* 「＋ 人物を追加」の見た目は「＋ 服・素材を追加」とそろえる */
+#personAddBtn {
+  padding: 6px 18px;
+  border-radius: 999px;
+
+  border: 2px dashed rgba(255, 255, 255, 0.85);
+  background: rgba(5, 20, 45, 0.35);
+
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+
+  transition: background .15s ease;
+}
+
+#personAddBtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ===============================
+   ホームへ戻るボタン（🏠）：疑似スマホのホーム画面へ戻る
+   合成写真（synthesis.css の #homeBtn）と同じ見た目。画面の右上に固定
+=============================== */
+#homeBtn {
+  position: fixed;
+  top: 14px;
+  right: 18px;
+  z-index: 1000;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid rgba(233, 154, 189, 0.7);
+  background: rgba(255, 255, 255, 0.9);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+/* ===============================
+   「案内」ボタンと、押すと開く案内（スマホ用と同じ中身：templates/_luna_guide.html）
+   ボタンは🏠の左に固定。案内は画面の真ん中に、スマホ用と同じ色・形で出す
+=============================== */
+#lunaGuideOpenBtn {
+  position: fixed;
+  top: 14px;
+  right: 62px;
+  z-index: 1000;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, .8);
+  background: rgba(5, 20, 45, .55);
+  backdrop-filter: blur(4px);
+  color: #ffffff;
+  font-family: Arial, "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#lunaGuideOpenBtn:hover,
+#lunaGuideOpenBtn:focus-visible {
+  border-color: #7fd6ff;
+  background: rgba(15, 60, 110, .75);
+}
+
+#lunaGuide {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;               /* 🏠・「案内」ボタンより上 */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(2, 8, 22, .75);
+  color: #ffffff;
+  font-family: Arial, "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+}
+#lunaGuide[hidden] { display: none; }
+
+.lunaGuideLuna,
+.lunaGuideSheet {
+  width: min(560px, 92vw);
+  box-sizing: border-box;
+}
+
+.lunaGuideLuna {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 0 16px;
+}
+.lunaGuideLuna img {
+  flex: none;
+  width: 120px;
+  height: 170px;
+  object-fit: cover;
+  object-position: top;
+}
+.lunaGuideSpeech {
+  flex: 1;
+  margin: 0 0 24px 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 255, 255, .85);
+  background: rgba(5, 20, 45, .8);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.lunaGuideSheet {
+  max-height: 64vh;
+  overflow-y: auto;
+  border-radius: 24px;
+  border: 2px solid rgba(255, 255, 255, .8);
+  background: rgba(5, 20, 45, .95);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.lunaGuideHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.lunaGuideHead h2 {
+  margin: 0;
+  font-size: 17px;
+  letter-spacing: .06em;
+}
+#lunaGuideCloseBtn {
+  min-height: 40px;
+  min-width: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, .8);
+  background: transparent;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lunaGuideBox {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 2px solid rgba(127, 214, 255, .8);
+  background: rgba(15, 60, 110, .6);
+}
+.lunaGuideBox h3 {
+  margin: 0 0 6px 0;
+  font-size: 14px;
+}
+.lunaGuideBox p,
+.lunaGuideItem p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #e3f2ff;
+}
+.lunaGuideItem {
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, .55);
+  background: rgba(5, 20, 45, .6);
+}
+.lunaGuideItem summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.lunaGuideItem p {
+  padding: 0 14px 10px 14px;
+}
+.lunaGuideLinks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lunaGuideLinks a {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, .55);
+  background: rgba(5, 20, 45, .6);
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+.lunaGuideLinks a:hover,
+.lunaGuideLinks a:focus-visible {
+  border-color: #7fd6ff;
+  background: rgba(15, 60, 110, .75);
+}

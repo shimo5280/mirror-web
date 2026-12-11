@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>確認メールを送りました - Mirror</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='auth/auth.css') }}">
+</head>
+<body class="authBody">
+  <div class="authCard">
+    <p class="authTitle">確認メールを送りました</p>
+
+    {% with messages = get_flashed_messages() %}
+      {% for m in messages %}<div class="authFlash">{{ m }}</div>{% endfor %}
+    {% endwith %}
+
+    <p class="onboardingMessage">{{ email }} に、メールアドレスの確認のメールをお送りしました。<br>メールの中のリンクを開き、パスワードを決めて「本登録する」を押すと、登録が完了します（リンクは{{ hours }}時間のあいだ、1回だけ使えます）。</p>
+    <p class="onboardingMessage">まだ登録は完了していません。しばらく待ってもメールが届かない場合は、迷惑メールのフォルダもご確認ください。</p>
+
+    <form method="post" action="{{ url_for('auth.register_resend') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="email" value="{{ email }}">
+      <button type="submit" class="authSubmit">確認メールを送り直す</button>
+    </form>
+
+    <div class="authSwitch">
+      メールアドレスをまちがえた場合は <a href="{{ url_for('auth.register') }}">新規登録</a> からやり直してください<br>
+      <a href="{{ url_for('auth.login') }}">ログイン画面へ</a>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,64 @@
+{% extends "admin/shop/base.html" %}
+{% set nav = 'items' %}
+{% block title %}商品の一覧{% endblock %}
+
+{% block head %}
+  <style>
+    .summary { font-size: 14px; margin: 0 0 6px; }
+    .itemList { display: grid; gap: 10px; }
+    .itemRow { display: flex; gap: 14px; align-items: center; background: #fff; border-radius: 12px; padding: 10px; box-shadow: 0 3px 10px rgba(0,0,0,0.07); flex-wrap: wrap; }
+    .itemRow.unpublished { background: #fbf7fa; }
+    .thumb { width: 72px; height: 72px; object-fit: contain; background: #f3ecf1; border-radius: 8px; flex: 0 0 auto; }
+    .itemInfo { flex: 1 1 200px; min-width: 0; }
+    .itemName { font-size: 15px; font-weight: bold; margin: 0 0 4px; overflow-wrap: anywhere; }
+    .itemDesc { font-size: 12px; color: #777; margin: 4px 0 0; overflow-wrap: anywhere; }
+    .price { font-size: 13px; margin-left: 6px; color: #555; }
+    .rowActions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .rowActions form { margin: 0; }
+  </style>
+{% endblock %}
+
+{% block content %}
+  <p class="summary">商品 {{ total }} 着（公開中 {{ published }} 着）。<strong>公開中の商品だけ</strong>が、ショップ画面に表示されます。</p>
+
+  {% if not groups %}
+    <div class="card">
+      <p class="emptyState">まだ系統（カテゴリ）がありません。</p>
+      <div class="actions"><a class="btn" href="{{ url_for('shop_admin.categories') }}">系統を作る</a></div>
+    </div>
+  {% endif %}
+
+  {% for g in groups %}
+    <h2>{{ g.category.name }}（{{ g['items']|length }}）</h2>
+    {% if g['items'] %}
+      <div class="itemList">
+        {% for item in g['items'] %}
+          <div class="itemRow {% if not item.is_published %}unpublished{% endif %}">
+            <img class="thumb" src="{{ item.image_url }}" alt="">
+            <div class="itemInfo">
+              <p class="itemName">{{ item.name }}</p>
+              <span class="badge {% if item.is_published %}on{% else %}off{% endif %}">{% if item.is_published %}公開中{% else %}非公開{% endif %}</span>
+              <span class="badge {% if item.kind == 'cosplay' %}cosplay{% endif %}">{{ kind_labels.get(item.kind, item.kind) }}</span>
+              <span class="price">{% if item.price == 0 %}無料（0円）{% else %}{{ '{:,}'.format(item.price) }}円{% endif %}</span>
+              {% if item.description %}<p class="itemDesc">{{ item.description }}</p>{% endif %}
+            </div>
+            <div class="rowActions">
+              <a class="btn sub small" href="{{ url_for('shop_admin.item_edit', item_id=item.id) }}">編集</a>
+              <form method="post" action="{{ url_for('shop_admin.item_toggle', item_id=item.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn small {% if item.is_published %}sub{% endif %}" type="submit">{% if item.is_published %}非公開にする{% else %}公開する{% endif %}</button>
+              </form>
+              <a class="btn danger small" href="{{ url_for('shop_admin.item_delete', item_id=item.id) }}">削除</a>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="emptyState">この系統には、まだ商品がありません。</p>
+    {% endif %}
+  {% endfor %}
+
+  {% if groups %}
+    <div class="actions"><a class="btn" href="{{ url_for('shop_admin.item_new') }}">＋ 商品を登録</a></div>
+  {% endif %}
+{% endblock %}

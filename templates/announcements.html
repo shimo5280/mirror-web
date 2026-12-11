@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>お知らせ - Mirror</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/announcements.css') }}">
+</head>
+<body class="anBody">
+  <main class="anCard" id="anRoot" data-read-url-template="{{ url_for('announcement.mark_read', announcement_id=0) }}">
+
+    <p class="anTitle">お知らせ</p>
+
+    {% if rows %}
+      <ul class="anList">
+        {% for r in rows %}
+        <li class="anItem{% if r.unread %} isUnread{% endif %}" data-id="{{ r.id }}" data-unread="{{ 1 if r.unread else 0 }}">
+          <button type="button" class="anHead" aria-expanded="false">
+            <span class="anNew" {% if not r.unread %}hidden{% endif %}>NEW</span>
+            <span class="anItemTitle">{{ r.title }}</span>
+            <span class="anDate">{{ r.date }}</span>
+          </button>
+          <div class="anBodyText" hidden>{{ r.body }}</div>
+        </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="anEmpty">お知らせはまだありません。</p>
+    {% endif %}
+
+    <p class="anBack"><a href="{{ url_for('smartphone') }}">もどる</a></p>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/announcements.js') }}"></script>
+</body>
+</html>

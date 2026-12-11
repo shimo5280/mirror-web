@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>管理者ホーム - ミラー</title>
+  <style>
+    body { font-family: sans-serif; background: #f8f2f7; margin: 0; padding: 24px; color: #333; }
+    h1 { font-size: 20px; margin: 0; }
+    .topBar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; gap: 12px; flex-wrap: wrap; }
+    .topBar form { margin: 0; }
+    .logoutBtn { font-size: 13px; color: #a85d7e; background: none; border: none; cursor: pointer; text-decoration: underline; }
+    .lead { font-size: 13px; color: #888; margin: 0 0 18px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; max-width: 820px; }
+    .tile { display: block; background: #fff; border-radius: 14px; padding: 18px; box-shadow: 0 4px 14px rgba(0,0,0,0.08); text-decoration: none; color: #333; border: 2px solid transparent; }
+    a.tile:hover { border-color: #e99abd; }
+    .tile h2 { font-size: 16px; margin: 0 0 6px; color: #a85d7e; }
+    .tile p { font-size: 12px; color: #888; margin: 0; line-height: 1.6; }
+    .count { display: inline-block; margin-top: 10px; font-size: 13px; font-weight: bold; padding: 3px 12px; border-radius: 12px; background: #eee; color: #666; }
+    .count.alert { background: #ffe3ee; color: #b03a5b; }
+    .tile.soon { opacity: 0.55; cursor: default; }
+    .soonBadge { font-size: 11px; background: #eee; color: #777; padding: 2px 8px; border-radius: 10px; margin-left: 6px; font-weight: normal; }
+  </style>
+</head>
+<body>
+
+  <div class="topBar">
+    <h1>管理者ホーム</h1>
+    <form method="post" action="{{ url_for('admin.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="logoutBtn" type="submit">ログアウト（{{ admin.username }}）</button>
+    </form>
+  </div>
+  <p class="lead">管理したい項目を選んでください。一度ログインすれば、どの項目にも移動できます。</p>
+
+  <div class="grid">
+
+    <a class="tile" href="{{ url_for('shop_admin.index') }}">
+      <h2>ショップ管理</h2>
+      <p>衣装（商品）と系統の登録・編集・削除、公開の切り替え</p>
+    </a>
+
+    <a class="tile" href="{{ url_for('admin.panel') }}">
+      <h2>共通画像管理</h2>
+      <p>全ユーザーのルナに表示される、人物・服の共通画像</p>
+    </a>
+
+    <a class="tile" href="{{ url_for('feedback_admin.index') }}">
+      <h2>お問い合わせ管理</h2>
+      <p>届いたお問い合わせの確認と、対応状況の管理</p>
+      {% if new_inquiries is none %}
+        <span class="count">未確認 —</span>
+      {% else %}
+        <span class="count {% if new_inquiries %}alert{% endif %}">未確認 {{ new_inquiries }}件</span>
+      {% endif %}
+    </a>
+
+    <a class="tile" href="{{ url_for('feedback_admin.index', kind='survey') }}">
+      <h2>アンケート結果</h2>
+      <p>項目ごとの集計と、不具合が集中している機能の確認</p>
+      <span class="count">回答 {% if survey_count is none %}—{% else %}{{ survey_count }}件{% endif %}</span>
+    </a>
+
+    <a class="tile" href="{{ url_for('feedback_admin.notify_settings') }}">
+      <h2>メール通知設定</h2>
+      <p>通知先メールアドレスと、通知のON/OFF、テストメール</p>
+    </a>
+
+    <a class="tile" href="{{ url_for('ops_admin.index') }}">
+      <h2>運営管理</h2>
+      <p>サーバーの異常・警告の確認と、警告メールの通知先・基準の設定</p>
+      {% if ops_open is none %}
+        <span class="count">未解消 —</span>
+      {% else %}
+        <span class="count {% if ops_open %}alert{% endif %}">未解消 {{ ops_open }}件</span>
+      {% endif %}
+    </a>
+
+    <a class="tile" href="{{ url_for('announcement_admin.admin_index') }}">
+      <h2>お知らせ管理</h2>
+      <p>会員全員に表示するお知らせの作成・編集・削除、公開の切り替え</p>
+      <span class="count">公開中 {% if announcement_count is none %}—{% else %}{{ announcement_count }}件{% endif %}</span>
+    </a>
+
+  </div>
+</body>
+</html>

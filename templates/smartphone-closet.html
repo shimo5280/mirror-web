@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ja">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>スマートフォンクローゼット</title>
+
+        <link rel="icon" type="image/png" sizes="48x48" href="{{ url_for('static', filename='icons/favicon48.ico') }}">
+        <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='icons/favicon32.ico') }}">
+        <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='icons/favicon16.ico') }}">
+        <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
+    
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/smartphone-closet.css') }}">
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/closet-tutorial.css') }}">
+</head>
+<body>
+   <div class="phone-container">
+  <!-- 使い方（チュートリアル）を開くボタン -->
+  <button id="phone-tutorialBtn" type="button" data-static="{{ url_for('static', filename='') }}">使い方</button>
+       
+    
+  
+
+  <!-- クローゼット本体（前面に来る） -->
+  <div id="phone-closetArea">
+    
+    <!-- 季節ボタン -->
+  <div class="phone-seasonBtn" id="phone-choiceRow">
+    <button id="phone-springBtn">
+      <img id="sakura" 
+           src="{{ url_for('static', filename='images/season-icons/sakura.png') }}"
+           alt="">
+    </button>
+    <button id="phone-summerBtn">
+      <img id="himawari" 
+           src="{{ url_for('static', filename='images/season-icons/himawari.png') }}"
+            alt="">
+
+    </button>
+    <button id="phone-autumnBtn">
+      <img id="momiji" 
+           src="{{ url_for('static', filename='images/season-icons/momiji.png') }}"
+           alt="">
+    </button>
+    <button id="phone-winterBtn">
+      <img id="snow" 
+           src="{{ url_for('static', filename='images/season-icons/snow.png') }}"
+           alt="">
+    </button>
+    <button id="phone-cosplayBtn">
+      <img id="cos" 
+           src="{{ url_for('static', filename='images/season-icons/cos.png') }}"
+           alt="">
+    </button>
+  </div>
+
+  <div id="leftArrow">
+    <img id="phone-leftArrow" src="{{ url_for('static', filename='images/left-arrow.png') }}" alt="">
+  </div>
+  <p class="leftArrowText">服を入れる場所を決めてね♪</p>
+  <img id="phone-closetOpen" src="{{ url_for('static', filename='images/furnitures/closet-open.png') }}" alt="">
+
+<!-- クローゼット本体（これが背景になる） -->
+  <div id="phone-closetImage">
+    <img id="phone-closet-bg" src="{{ url_for('static', filename='images/backgrounds/closet-bg.png') }}" alt="">
+  </div>
+ 
+<!-- 左側：5枠スロット -->
+ <div id="phone-CLOTHES">
+<button class="phone-clothSlot empty" data-slot="0" type="button">
+
+    <img class="phone-hangerIcon"
+         src="{{ url_for('static', filename='images/furnitures/hanger.png') }}"
+         alt="">
+
+  </button>
+<button class="phone-clothSlot empty" data-slot="1" type="button">
+
+    <img class="phone-hangerIcon"
+         src="{{ url_for('static', filename='images/furnitures/hanger.png') }}"
+         alt="">
+
+  </button>
+
+<button class="phone-clothSlot empty" data-slot="2" type="button">
+
+    <img class="phone-hangerIcon"
+         src="{{ url_for('static', filename='images/furnitures/hanger.png') }}"
+         alt="">
+
+  </button>
+
+<button class="phone-clothSlot empty" data-slot="3"type="button">
+
+    <img class="phone-hangerIcon"
+         src="{{ url_for('static', filename='images/furnitures/hanger.png') }}"
+         alt="">
+
+  </button>
+<button class="phone-clothSlot empty" data-slot="4"type="button">
+
+    <img class="phone-hangerIcon"
+         src="{{ url_for('static', filename='images/furnitures/hanger.png') }}"
+         alt="">
+
+  </button>
+ 
+</div>
+ <!-- 中央：選択中の服確認エリア -->
+  <div id="phone-closetOverlay">
+    <img id="phone-selectedCloth" src="" alt="">
+  </div>
+</div>
+        <!-- 端末の写真を選ぶ（選んだ写真は SAVE でストレージへ「服」として保存し、選んでいる枠に入れる） -->
+      <button id="phone-selectFileBtn" type="button">服を選択</button>
+      <button id="phone-saveClothBtn" type="button">SAVE</button>
+      <button id="phone-goBtn" type="button">GO</button>
+
+    <!-- ファイル選択：画面には出さない -->
+    <input type="file" id="phone-clothFileInput" accept="image/*" hidden>
+  <!-- 新ストレージ（MirrorStorageV2）：服の画像とクローゼットの枠の記録（ログイン中の会員のデータだけを扱う） -->
+  <script src="{{ url_for('static', filename='js/mirror-storage-v2.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/smartphone-closet.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/closet-tutorial.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/page-restore-guard.js') }}?v=3"></script>
+
+</body>
+</html>
