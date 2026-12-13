@@ -56,7 +56,8 @@ const confirmDialog = (function () {
 }
 .mcd-overlay.mcd-open{ display:flex; }
 .mcd-box{
-  width:min(360px,100%); box-sizing:border-box;
+  width:min(460px,100%); box-sizing:border-box;
+  max-height:100%; overflow-y:auto;
   padding:24px 20px 20px;
   border-radius:20px;
   border:2px solid rgba(255,255,255,.75);
@@ -70,6 +71,50 @@ const confirmDialog = (function () {
   letter-spacing:.06em; color:#e20b89;
 }
 .mcd-text{ margin:0 0 8px; font-size:14px; line-height:1.7; }
+/* ルナが話しかける部分（左にルナ・右に吹き出し。せまい画面では上にルナ・下に吹き出し） */
+.mcd-luna{ display:flex; align-items:center; gap:14px; text-align:left; }
+.mcd-luna-img{
+  flex:0 0 auto; width:112px; height:auto; display:block;
+  filter:drop-shadow(0 6px 10px rgba(180,80,130,.22));
+}
+.mcd-bubble{
+  position:relative; flex:1 1 auto; min-width:0;
+  padding:14px 16px; border-radius:16px;
+  background:#fff0f7; border:2px solid #f6c4dc;
+}
+.mcd-bubble::before{
+  content:""; position:absolute; left:-10px; top:50%; margin-top:-9px;
+  border-style:solid; border-width:9px 10px 9px 0;
+  border-color:transparent #f6c4dc transparent transparent;
+}
+.mcd-bubble::after{
+  content:""; position:absolute; left:-6px; top:50%; margin-top:-7px;
+  border-style:solid; border-width:7px 8px 7px 0;
+  border-color:transparent #fff0f7 transparent transparent;
+}
+.mcd-hello{ margin:0 0 8px; font-size:16px; font-weight:800; color:#e20b89; }
+.mcd-bubble .mcd-text{ margin:0 0 6px; }
+.mcd-bubble .mcd-text:last-child{ margin-bottom:0; }
+@media (max-width:440px){
+  .mcd-luna{ flex-direction:column; gap:12px; text-align:center; }
+  .mcd-luna-img{ width:auto; height:120px; }
+  .mcd-bubble::before{
+    left:50%; top:-10px; margin:0 0 0 -9px;
+    border-width:0 9px 10px 9px;
+    border-color:transparent transparent #f6c4dc transparent;
+  }
+  .mcd-bubble::after{
+    left:50%; top:-6px; margin:0 0 0 -7px;
+    border-width:0 7px 8px 7px;
+    border-color:transparent transparent #fff0f7 transparent;
+  }
+}
+@media (max-height:600px){
+  .mcd-luna-img{ width:88px; }
+}
+@media (max-width:440px) and (max-height:600px){
+  .mcd-luna-img{ width:auto; height:90px; }
+}
 /* 文の区切りでだけ折り返す（「ん。」だけが次の行に落ちないように） */
 .mcd-text span{ display:inline-block; }
 .mcd-question{ margin:14px 0 0; font-size:15px; font-weight:700; }
@@ -96,8 +141,15 @@ const confirmDialog = (function () {
       '<div class="mcd-box" role="dialog" aria-modal="true" aria-labelledby="mcdTitle" aria-describedby="mcdBody">' +
         '<p class="mcd-title" id="mcdTitle">ご利用前の確認</p>' +
         '<div id="mcdBody">' +
-          '<p class="mcd-text"><span>ミラーは女性向けに</span><span>設計されたアプリです。</span></p>' +
-          '<p class="mcd-text"><span>現在、男性向けの服や機能には</span><span>対応しておりません。</span></p>' +
+          '<div class="mcd-luna">' +
+            '<img class="mcd-luna-img" src="/static/images/calot.png" alt="ルナ">' +
+            '<div class="mcd-bubble">' +
+              '<p class="mcd-hello">こんにちは！ルナだよ♪</p>' +
+              '<p class="mcd-text"><span>ミラーは女性向けに</span><span>作られたアプリなの。</span></p>' +
+              '<p class="mcd-text"><span>もちろん、</span><span>男性の方も利用できるよ！</span></p>' +
+              '<p class="mcd-text"><span>女性向けのデザインや機能が</span><span>中心になっていることだけ、</span><span>知っておいてね♪</span></p>' +
+            '</div>' +
+          '</div>' +
           '<p class="mcd-question">このまま進みますか？</p>' +
         '</div>' +
         '<div class="mcd-buttons">' +
